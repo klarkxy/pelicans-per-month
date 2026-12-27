@@ -93,8 +93,8 @@ export function board(
   const available = () => data.filter((r) => r.group[2] === state.effort)
   const color = (r) => colors[ids.indexOf(key(r)) % colors.length]
   const slider = $('scrub')
-  const labelAt = (r, n) =>
-    isPrice() && !state.multi && n < cents(r) ? '—' : fmt(value(r, n, state))
+  const labelAt = (r, n, amount) =>
+    isPrice() && !state.multi && n < cents(r) ? '—' : fmt(amount)
   function move(n, tween = false) {
     cancelAnimationFrame(roll)
     x = Math.min(max, Math.max(0, Math.round(n)))
@@ -104,27 +104,32 @@ export function board(
     $('chart').style.visibility = rows.length ? 'visible' : 'hidden'
     slider.disabled = !rows.length
     if (!rows.length) return
-    const sorted = rows
-      .map((r, i) => ({ i, v: value(r, x, state) }))
-      .sort((a, b) => b.v - a.v)
+    // Compute each projection once per frame. Most cursor moves stay
+    // on the same price step, so skip unchanged text and layout writes.
+    const to = rows.map((r) => value(r, x, state))
+    const sorted = to.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v)
     let place = 1
     sorted.forEach(({ i, v }, index) => {
       if (index && v !== sorted[index - 1].v) place = index + 1
       const item = $('legend').children[i]
-      item.style.transform = 'translateY(' + index * 100 + '%)'
-      item.querySelector('small').textContent = place
-      if (!tween || reduce.matches)
-        item.querySelector('b').textContent = labelAt(rows[i], x)
+      const transform = 'translateY(' + index * 100 + '%)'
+      if (item.style.transform !== transform) item.style.transform = transform
+      const rank = item.querySelector('small')
+      if (rank.textContent !== String(place)) rank.textContent = place
+      if (!tween || reduce.matches) {
+        const amount = item.querySelector('b')
+        const next = labelAt(rows[i], x, v)
+        if (amount.textContent !== next) amount.textContent = next
+      }
     })
-    const from = rows.map((r) => displayed.get(key(r)) ?? 0)
-    const to = rows.map((r) => value(r, x, state))
+    const from = tween ? rows.map((r) => displayed.get(key(r)) ?? 0) : null
     rows.forEach((r, i) => displayed.set(key(r), to[i]))
     if (tween && !reduce.matches) {
       const start = performance.now()
       const tick = (now) => {
         const t = Math.min(1, Math.max(0, (now - start) / 300))
         rows.forEach((r, i) => {
-          const target = labelAt(r, x)
+          const target = labelAt(r, x, to[i])
           $('legend').children[i].querySelector('b').textContent =
             t === 1 || target === '—'
               ? target
