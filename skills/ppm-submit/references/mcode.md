@@ -12,14 +12,16 @@
 
 ## 纯净沙箱启动命令
 
-复用 `SKILL.md` 第 1 步在仓库外部创建的唯一临时根目录 `$RUN_DIR` / `$RunDir`（其下 `sandbox/` 已仅放入 `prompt.txt`、`TASK.md`、`acceptance.py`、`ppm.py`），并确保使用**专用的纯净 Profile**（例如 `ppm-clean`，目录为 `~/.minimax-ppm-clean`，其中无个人 `mcp.json`、无 `skills/`、无本地插件、无 `AGENTS.md`、无历史记忆）：
+复用 `SKILL.md` 第 1 步在仓库外部创建的唯一临时根目录 `$RUN_DIR` / `$RunDir`（其下 `sandbox/` 已仅放入 `prompt.txt`、`TASK.md`、`acceptance.py`、`ppm.py`），并确保在**登录、核查与执行前统一确定同一个专用纯净配置目录**（两种隔离方式二选一，不可混用）：
 
-```sh
-# 国际端套餐一次性登录纯净 profile（国内端改用 --region cn）
-mcode login --region global --profile ppm-clean
-```
+- **方式 A（推荐，独立 `--profile`）**：选用专用名称（如 `ppm-clean`，目录固定为 `~/.minimax-ppm-clean`，禁止沿用 `default`），确认其下无个人 `mcp.json`、无 `skills/`、无本地插件、无 `AGENTS.md`、无历史记忆，并完成一次独立登录：
+  ```sh
+  # 国际端套餐一次性登录纯净 profile（国内端改用 --region cn）
+  mcode login --region global --profile ppm-clean
+  ```
+- **方式 B（独立 `MINIMAX_DATA_DIR`）**：显式准备一个空目录 `<clean_data_dir>`，先以 `MINIMAX_DATA_DIR="<clean_data_dir>" mcode login --region global` 完成登录，随后把该绝对路径作为唯一数据目录传给配置生成与 `mcode exec`（此时不要再传 `--profile`）。
 
-在 `$RUN_DIR/config/mcode-clean.yaml` 中写入纯净运行时配置（并保留该纯净 profile 的 `provider:` 官方托管目录区块，确保如 `minimax/DeepSeek-Flash` 等远端同步模型正常解析）：
+在 `$RUN_DIR/config/mcode-clean.yaml` 中写入纯净运行时配置（并从**同一已确认纯净目录**的 `config.yaml` 追加非涉密的官方 `provider:` 区块，确保如 `minimax/DeepSeek-Flash` 等远端同步模型正常解析）：
 
 ```yaml
 logLevel: info
@@ -105,13 +107,13 @@ beta:
 
 关键参数与配置说明（均经 `mcode 0.9.2` 实测核实）：
 
-- `--profile <clean-name>`：指向独立的纯净账户与数据目录（`~/.minimax-<clean-name>`），彻底隔离日常 Desktop/CLI 主目录 `~/.minimax` 中的个人记忆（`<user_profile>`）、`mcp.json`、个人 `skills/` 与本地插件。
+- `--profile <clean-name>`（或独立 `MINIMAX_DATA_DIR`）：指向独立的纯净账户与数据目录，彻底隔离日常 Desktop/CLI 主目录 `~/.minimax` 中的个人记忆（`<user_profile>`）、`mcp.json`、个人 `skills/` 与本地插件。若确实要在日常 `default` 配置下运行，须在启动前按 `SKILL.md` 第 2～3 步转入 `setup: "custom"` 流程并改传 `config/prompt-custom.txt`。
 - `--config <mcode-clean.yaml>`：替换运行时配置文件，通过 `skills.external.enabled: false` 关闭 `~/.agents/skills/`、`~/.claude/skills/`、`~/.codex/skills/` 与工作区外置技能自动扫描，通过 `plugins.onlyOfficial: true` 禁止本地插件，并通过 `plugins.forbidden` 屏蔽内置生图/生视频插件以在技术层守住公平红线。
 - `--advisor off`：**显式关闭单次会话 Advisor 副模型复审**，确保全程单一模型。**重要坑点**：切勿在 `--config` 中同时写 `beta.advisor: false` 与 CLI 参数 `--advisor off`，否则 `mcode 0.9.2` 会在启动前直接报错退出（exit 3）；仅需在 YAML 中设置 `advisor.enabled: false` 与 `defaultAdvisor.enabled: false` 并保留 `--advisor off`。
 - `--no-ptc`：关闭 Programmatic Tool Calling，保持标准原生工具调用。
 - `--cwd <sandbox>` + `--permission full`：锁定独立空沙箱目录并在无头模式下自动放行沙箱内文件读写与 `acceptance.py` 自测。
 - `--output-format stream-json` + `--diagnostics-dir <diag_dir>`：将完整 NDJSON 事件流保存到沙箱外的 `logs/mcode-stream.jsonl`，同时将执行诊断（步数、工具数、退出状态）写入全新的 `diag/` 目录（注意 `--diagnostics-dir` 目标目录必须为空或尚不存在）。
-- `--input -`：从标准输入原样读取 `sandbox/prompt.txt`，避免多行文本被 Shell 转义破坏。
+- `--input -`：以二进制文件直接重定向传入 `sandbox/prompt.txt` 原文（在 Windows 上优先用 Python `subprocess` 以二进制句柄直连标准输入，避免 PowerShell 5.1 默认 ASCII `$OutputEncoding` 把中文题面转为 `?` 或追加多余换行）。
 - `MAVIS_REGION=en`（国际端）或 `cn`（国内端），配合 `MCODE_DISABLE_TELEMETRY=1` 与 `DO_NOT_TRACK=1` 固定区域并关闭遥测。
 
 ### Linux / macOS（bash）
@@ -123,13 +125,33 @@ SANDBOX="$RUN_DIR/sandbox"
 CLEAN_CFG="$RUN_DIR/config/mcode-clean.yaml"
 RAW_LOG="$RUN_DIR/logs/mcode-stream.jsonl"
 DIAG_DIR="$RUN_DIR/diag"
-PROFILE="${MCODE_PROFILE:-ppm-clean}"
+# 显式固定专用纯净配置名（禁止静默继承日常 default）；如改用独立 MINIMAX_DATA_DIR，请留空 CLEAN_PROFILE 并设置 CLEAN_DATA_DIR
+CLEAN_PROFILE="ppm-clean"
+CLEAN_DATA_DIR=""
+REQUIRE_PROVIDER_BLOCK="${MCODE_REQUIRE_PROVIDER_BLOCK:-1}"
 mkdir -p "$RUN_DIR/config" "$RUN_DIR/logs" "$DIAG_DIR" || exit 1
 for f in prompt.txt TASK.md acceptance.py ppm.py; do
   [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
 done
 
-cat > "$CLEAN_CFG" <<'EOF'
+if [ -n "$CLEAN_PROFILE" ] && [ -n "$CLEAN_DATA_DIR" ]; then
+  echo "CLEAN_PROFILE 与 CLEAN_DATA_DIR 只能二选一" >&2
+  exit 1
+fi
+if [ -n "$CLEAN_PROFILE" ]; then
+  if [ "$CLEAN_PROFILE" = "default" ]; then
+    echo "default 为日常配置，不可直接按 clean 模式启动；请改用专用纯净 profile 或按 SKILL.md 转入 custom 流程" >&2
+    exit 1
+  fi
+  RESOLVED_DATA_DIR="$HOME/.minimax-$CLEAN_PROFILE"
+elif [ -n "$CLEAN_DATA_DIR" ]; then
+  RESOLVED_DATA_DIR="$(cd "$CLEAN_DATA_DIR" && pwd -P)" || exit 1
+else
+  echo "必须指定 CLEAN_PROFILE 或 CLEAN_DATA_DIR 之一" >&2
+  exit 1
+fi
+
+cat > "$CLEAN_CFG" <<'EOF' || exit 1
 logLevel: info
 dataContribution:
   enabled: false
@@ -198,36 +220,47 @@ beta:
   compactionModel: false
 EOF
 
-# 从纯净 profile 的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
-python3 - "$PROFILE" "$CLEAN_CFG" <<'PY'
+# 从同一已确认纯净目录的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
+python3 - "$RESOLVED_DATA_DIR" "$CLEAN_CFG" "$REQUIRE_PROVIDER_BLOCK" <<'PY' || exit 1
 import pathlib, sys
-profile, cfg_out = sys.argv[1], pathlib.Path(sys.argv[2])
-pdir = pathlib.Path.home() / (".minimax" if profile == "default" else f".minimax-{profile}")
-src = pdir / "config.yaml"
-if src.is_file():
-    lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
-    block, capture = [], False
-    for ln in lines:
-        if ln.startswith("provider:"):
-            capture = True
-            block.append(ln)
-        elif capture:
-            if ln and not ln[0].isspace() and not ln.startswith("#"):
-                break
-            block.append(ln)
-    if block:
-        with cfg_out.open("a", encoding="utf-8") as fh:
-            fh.write("\n" + "".join(block))
+data_dir, cfg_out, require_flag = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3] != "0"
+src = data_dir / "config.yaml"
+if not src.is_file():
+    if require_flag:
+        raise SystemExit(f"未找到纯净目录配置文件 {src}，请先完成该目录登录与模型目录同步（或显式设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+    raise SystemExit(0)
+lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
+block, capture = [], False
+for ln in lines:
+    if ln.startswith("provider:"):
+        capture = True
+        block.append(ln)
+    elif capture:
+        if ln and not ln[0].isspace() and not ln.startswith("#"):
+            break
+        block.append(ln)
+if not block:
+    if require_flag:
+        raise SystemExit(f"{src} 中未提取到 provider: 目录区块，请先同步托管模型目录（或显式设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+    raise SystemExit(0)
+with cfg_out.open("a", encoding="utf-8") as fh:
+    fh.write("\n" + "".join(block))
 PY
 
 (
   cd "$SANDBOX" || exit 1
-  unset OLDPWD
+  unset OLDPWD MINIMAX_PROFILE MINIMAX_DATA_DIR MAVIS_DATA_DIR
+  PROFILE_ARGS=()
+  if [ -n "$CLEAN_PROFILE" ]; then
+    PROFILE_ARGS=(--profile "$CLEAN_PROFILE")
+  else
+    export MINIMAX_DATA_DIR="$RESOLVED_DATA_DIR"
+  fi
   MAVIS_REGION="${MAVIS_REGION:-en}" \
   MCODE_DISABLE_TELEMETRY=1 \
   DO_NOT_TRACK=1 \
   mcode exec \
-    --profile "$PROFILE" \
+    "${PROFILE_ARGS[@]}" \
     --config "$CLEAN_CFG" \
     --cwd "$SANDBOX" \
     --model minimax/MiniMax-M4 \
@@ -242,25 +275,48 @@ PY
     < "$SANDBOX/prompt.txt" \
     > "$RAW_LOG"
 )
+MCODE_EXIT=$?
+if [ "$MCODE_EXIT" -eq 6 ]; then
+  echo "mcode exec 超时退出 (exit=6)；保留日志与已有产物，若 pelican.html 合法可按 SPEC.md 填 null 耗时与用量进展览馆" >&2
+elif [ "$MCODE_EXIT" -ne 0 ]; then
+  echo "mcode exec 退出失败 (exit=$MCODE_EXIT)" >&2
+  exit "$MCODE_EXIT"
+fi
 ```
 
 ### Windows（PowerShell）
 
 ```powershell
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制四个题目文件到 `$RunDir\sandbox" }
-$RunDir   = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
-$Sandbox  = Join-Path $RunDir "sandbox"
-$CfgDir   = Join-Path $RunDir "config"
-$LogDir   = Join-Path $RunDir "logs"
-$DiagDir  = Join-Path $RunDir "diag"
-$CleanCfg = Join-Path $CfgDir "mcode-clean.yaml"
-$RawLog   = Join-Path $LogDir "mcode-stream.jsonl"
-$Profile  = if ($env:MCODE_PROFILE) { $env:MCODE_PROFILE } else { "ppm-clean" }
-$Region   = if ($env:MAVIS_REGION) { $env:MAVIS_REGION } else { "en" }
+$RunDir        = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
+$Sandbox       = Join-Path $RunDir "sandbox"
+$CfgDir        = Join-Path $RunDir "config"
+$LogDir        = Join-Path $RunDir "logs"
+$DiagDir       = Join-Path $RunDir "diag"
+$CleanCfg      = Join-Path $CfgDir "mcode-clean.yaml"
+$RawLog        = Join-Path $LogDir "mcode-stream.jsonl"
+# 使用 $McodeProfile（切勿命名为 $Profile，避免覆盖 PowerShell 自动变量 $PROFILE）
+# 显式固定专用纯净配置名；如改用独立数据目录，请留空 $McodeProfile 并设置 $McodeDataDir
+$McodeProfile  = "ppm-clean"
+$McodeDataDir  = ""
+$RequireProv   = if ($env:MCODE_REQUIRE_PROVIDER_BLOCK -eq "0") { "0" } else { "1" }
+$Region        = if ($env:MAVIS_REGION) { $env:MAVIS_REGION } else { "en" }
 New-Item -ItemType Directory -Force -Path $CfgDir, $LogDir, $DiagDir | Out-Null
 foreach ($f in @("prompt.txt", "TASK.md", "acceptance.py", "ppm.py")) {
   $p = Join-Path $Sandbox $f
   if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "缺少 $p" }
+}
+
+if ($McodeProfile -and $McodeDataDir) { throw "McodeProfile 与 McodeDataDir 只能二选一" }
+if ($McodeProfile) {
+  if ($McodeProfile -eq "default") {
+    throw "default 为日常配置，不可直接按 clean 模式启动；请改用专用纯净 profile 或按 SKILL.md 转入 custom 流程"
+  }
+  $ResolvedDataDir = Join-Path $env:USERPROFILE (".minimax-" + $McodeProfile)
+} elseif ($McodeDataDir) {
+  $ResolvedDataDir = (Resolve-Path -LiteralPath $McodeDataDir -ErrorAction Stop).Path
+} else {
+  throw "必须指定 McodeProfile 或 McodeDataDir 之一"
 }
 
 @'
@@ -330,15 +386,28 @@ beta:
   modelAccess: false
   reviewStatus: false
   compactionModel: false
-'@ | Set-Content -LiteralPath $CleanCfg -Encoding utf8
+'@ | Set-Content -LiteralPath $CleanCfg -Encoding utf8 -ErrorAction Stop
 
-# 从纯净 profile 的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
+# 通过 Python 标准库追加官方 provider: 目录，并以原始 UTF-8 字节直连标准输入启动 mcode exec（兼容 PowerShell 5.1/7）
 @'
-import pathlib, sys
-profile, cfg_out = sys.argv[1], pathlib.Path(sys.argv[2])
-pdir = pathlib.Path.home() / (".minimax" if profile == "default" else f".minimax-{profile}")
-src = pdir / "config.yaml"
-if src.is_file():
+import os, pathlib, shutil, subprocess, sys
+
+data_dir, cfg_out, require_flag, sandbox, raw_log, diag_dir, profile, region = (
+    pathlib.Path(sys.argv[1]),
+    pathlib.Path(sys.argv[2]),
+    sys.argv[3] != "0",
+    pathlib.Path(sys.argv[4]),
+    pathlib.Path(sys.argv[5]),
+    pathlib.Path(sys.argv[6]),
+    sys.argv[7],
+    sys.argv[8],
+)
+
+src = data_dir / "config.yaml"
+if not src.is_file():
+    if require_flag:
+        raise SystemExit(f"未找到纯净目录配置文件 {src}，请先完成该目录登录与模型目录同步（或设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+else:
     lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
     block, capture = [], False
     for ln in lines:
@@ -349,53 +418,52 @@ if src.is_file():
             if ln and not ln[0].isspace() and not ln.startswith("#"):
                 break
             block.append(ln)
-    if block:
+    if not block:
+        if require_flag:
+            raise SystemExit(f"{src} 中未提取到 provider: 目录区块，请先同步托管模型目录（或设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+    else:
         with cfg_out.open("a", encoding="utf-8") as fh:
             fh.write("\n" + "".join(block))
-'@ | python - $Profile $CleanCfg
-if ($LASTEXITCODE -ne 0) { throw "追加官方 provider 目录失败" }
 
-$Overrides = @{
-  MAVIS_REGION            = $Region
-  MCODE_DISABLE_TELEMETRY = "1"
-  DO_NOT_TRACK            = "1"
-}
-$PrevEnv = @{}
-foreach ($k in $Overrides.Keys) {
-  $PrevEnv[$k] = [Environment]::GetEnvironmentVariable($k, "Process")
-}
-$PrevConsoleEncoding = [Console]::OutputEncoding
-$pushed = $false
-try {
-  foreach ($k in $Overrides.Keys) {
-    [Environment]::SetEnvironmentVariable($k, $Overrides[$k], "Process")
-  }
-  [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-  Push-Location -LiteralPath $Sandbox -ErrorAction Stop
-  $pushed = $true
-  $PromptText = Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8
-  $PromptText | mcode exec `
-    --profile $Profile `
-    --config $CleanCfg `
-    --cwd $Sandbox `
-    --model minimax/MiniMax-M4 `
-    --effort high `
-    --advisor off `
-    --no-ptc `
-    --permission full `
-    --output-format stream-json `
-    --diagnostics-dir $DiagDir `
-    --timeout 1500s `
-    --input - `
-    | Out-File -LiteralPath $RawLog -Encoding utf8
-  $McodeExit = $LASTEXITCODE
-  if ($McodeExit -ne 0) { throw "mcode exec 退出失败 (exit=$McodeExit)" }
-} finally {
-  if ($pushed) { Pop-Location }
-  [Console]::OutputEncoding = $PrevConsoleEncoding
-  foreach ($k in $PrevEnv.Keys) {
-    [Environment]::SetEnvironmentVariable($k, $PrevEnv[$k], "Process")
-  }
+mcode_cmd = shutil.which("mcode.cmd") or shutil.which("mcode")
+if not mcode_cmd:
+    raise SystemExit("未在 PATH 中找到 mcode")
+
+cmd = [mcode_cmd, "exec"]
+env = os.environ.copy()
+for k in ("OLDPWD", "MINIMAX_PROFILE", "MINIMAX_DATA_DIR", "MAVIS_DATA_DIR"):
+    env.pop(k, None)
+if profile:
+    cmd += ["--profile", profile]
+else:
+    env["MINIMAX_DATA_DIR"] = str(data_dir)
+env["MAVIS_REGION"] = region
+env["MCODE_DISABLE_TELEMETRY"] = "1"
+env["DO_NOT_TRACK"] = "1"
+
+cmd += [
+    "--config", str(cfg_out),
+    "--cwd", str(sandbox),
+    "--model", "minimax/MiniMax-M4",
+    "--effort", "high",
+    "--advisor", "off",
+    "--no-ptc",
+    "--permission", "full",
+    "--output-format", "stream-json",
+    "--diagnostics-dir", str(diag_dir),
+    "--timeout", "1500s",
+    "--input", "-",
+]
+
+with open(sandbox / "prompt.txt", "rb") as fin, open(raw_log, "wb") as fout:
+    proc = subprocess.run(cmd, cwd=str(sandbox), stdin=fin, stdout=fout, env=env)
+raise SystemExit(proc.returncode)
+'@ | python - $ResolvedDataDir $CleanCfg $RequireProv $Sandbox $RawLog $DiagDir $McodeProfile $Region
+$McodeExit = $LASTEXITCODE
+if ($McodeExit -eq 6) {
+  Write-Warning "mcode exec 超时退出 (exit=6)；已保留日志与沙箱产物，若 pelican.html 合法可按 SPEC.md 填 null 耗时与用量进展览馆"
+} elseif ($McodeExit -ne 0) {
+  throw "mcode exec 退出失败 (exit=$McodeExit)"
 }
 ```
 
@@ -472,9 +540,9 @@ try {
 
 完整性与去重规则：
 
-1. **只取最终 `exec.completed.result`（或 `--output-format json` 的 `exec.result`）**：不要把 `turn.completed` 与 `exec.completed` 重复相加，也不要采信缺少末条 `exec.completed` 的截断流。
-2. **严查 `status`、`usageIncomplete` 与 `usageSource`**：一旦 `status != "succeeded"`（如超时 `timeout`）、`usageIncomplete == true` 或 `usageSource == "unavailable"`，`parse_usage.py` 会将四栏统一置为 `null`，避免把截断或估算账目冒充完整用量。
-3. **核查 `modelReplacement` 与 `advisor`**：若日志出现 `model.replaced` 事件、`result.modelReplacement` 或非空 `result.advisor`，说明发生了模型回退或副模型介入，不符合 `SPEC.md` 单次挑战固定单一模型的约束。
+1. **只取最终 `exec.completed.result`（或 `--output-format json` 的 `exec.result`）**：不要把 `turn.completed` 与 `exec.completed` 重复相加，也不要采信缺少末条 `exec.completed` 的截断流或混合格式日志。
+2. **严查 `status`、`usageIncomplete` 与 `usageSource`**：仅当 `status == "succeeded"`、`usageIncomplete != true` 且 `usageSource != "unavailable"` 时保留计量；其余状态（如超时 `timeout`、缺项或状态缺失）四栏统一置为 `null`。
+3. **核查 `modelReplacement` 与 `advisor`**：若日志出现 `model.replaced` 事件、`result.modelReplacement` 或非空 `result.advisor`（含活动计数或调用明细），说明发生了模型回退或副模型介入，不符合 `SPEC.md` 单次挑战固定单一模型的约束。
 
 ### 使用 `parse_usage.py` 解析示例
 

@@ -1625,6 +1625,99 @@ class ParseUsageTests(unittest.TestCase):
             parse_usage.parse_log("mcode", multi_run)
         self.assertIn("runId", str(ctx.exception))
 
+        # Corrupted last exec.completed must NOT fall back to earlier exec.completed
+        bad_last = "\n".join([
+            json.dumps({
+                "type": "exec.completed",
+                "runId": "exec_turn_1",
+                "sessionId": "mvs_1",
+                "result": {
+                    "type": "exec.result",
+                    "status": "succeeded",
+                    "model": "minimax/MiniMax-M4",
+                    "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                    "usageIncomplete": False,
+                    "usageTotalIncludesCacheRead": True,
+                },
+            }),
+            json.dumps({"type": "exec.completed", "runId": "exec_turn_1", "sessionId": "mvs_1", "result": None}),
+        ])
+        with self.assertRaises(ValueError):
+            parse_usage.parse_log("mcode", bad_last)
+
+        # Mixed format (direct exec.result + stream events) must be rejected
+        mixed = "\n".join([
+            json.dumps({"type": "exec.started", "runId": "exec_turn_1", "sessionId": "mvs_1"}),
+            json.dumps({
+                "type": "exec.result",
+                "runId": "exec_turn_1",
+                "sessionId": "mvs_1",
+                "status": "succeeded",
+                "model": "minimax/MiniMax-M4",
+                "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                "usageIncomplete": False,
+                "usageTotalIncludesCacheRead": True,
+            }),
+        ])
+        with self.assertRaises(ValueError):
+            parse_usage.parse_log("mcode", mixed)
+
+    def test_mcode_strict_status_advisor_counts_and_total_consistency(self):
+        # Missing or non-string status -> all 4 null
+        for bad_status in (None, True, 200):
+            rec = {
+                "type": "exec.result",
+                "model": "minimax/MiniMax-M4",
+                "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                "usageIncomplete": False,
+                "usageTotalIncludesCacheRead": True,
+            }
+            if bad_status is not None:
+                rec["status"] = bad_status
+            out = parse_usage.parse_log("mcode", json.dumps(rec))
+            self.assertEqual(out["usage"], {"input": None, "cache_read": None, "cache_write": None, "output": None})
+
+        # Advisor with only positive stepCount / toolCallCount (no calls/reviews detail) still warns
+        adv_counts = json.dumps({
+            "type": "exec.result",
+            "status": "succeeded",
+            "model": "minimax/MiniMax-M4",
+            "advisor": {"stepCount": 2, "toolCallCount": 1},
+            "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+            "usageIncomplete": False,
+            "usageTotalIncludesCacheRead": True,
+        })
+        out_adv = parse_usage.parse_log("mcode", adv_counts)
+        self.assertTrue(any("Advisor" in n and "stepCount=2" in n for n in out_adv["notes"]))
+
+        # Disabled / zero-activity advisor object must NOT emit a false-positive warning
+        adv_off = json.dumps({
+            "type": "exec.result",
+            "status": "succeeded",
+            "model": "minimax/MiniMax-M4",
+            "advisor": {"enabled": False, "mode": "off", "stepCount": 0, "toolCallCount": 0, "calls": []},
+            "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+            "usageIncomplete": False,
+            "usageTotalIncludesCacheRead": True,
+        })
+        out_adv_off = parse_usage.parse_log("mcode", adv_off)
+        self.assertFalse(any("Advisor" in n for n in out_adv_off["notes"]))
+
+        # Contradictory totalTokens rejected even when usageTotalIncludesCacheRead is False or omitted
+        for flag in (False, None):
+            rec = {
+                "type": "exec.result",
+                "status": "succeeded",
+                "model": "minimax/MiniMax-M4",
+                "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "cacheWriteTokens": 0, "totalTokens": 120},
+                "usageIncomplete": False,
+            }
+            if flag is not None:
+                rec["usageTotalIncludesCacheRead"] = flag
+            out_bad = parse_usage.parse_log("mcode", json.dumps(rec))
+            self.assertIsNone(out_bad["usage"]["input"])
+            self.assertTrue(any("矛盾" in n for n in out_bad["notes"]))
+
     def test_kimi_24_turn_usage_records_and_nested_step_end(self):
         lines = [
             json.dumps({
