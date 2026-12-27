@@ -31,6 +31,7 @@ export function cacheInfo(samples, rows) {
   return `<section class="cache">
   <div class="line"><strong>实际缓存命中率</strong><b>${percent(hit)}</b></div>
   <small>缓存读 ÷ 全部输入（含缓存写）${samples.length > 1 ? ' · 汇总 ' + samples.length + ' 份入榜样本' : ''}</small>
+  <p>画一只鹈鹕是个独立的短任务，复用上下文的机会少，缓存命中率可能偏低，不代表日常工作中的实际水平。</p>
   ${
     parts
       ? `<div class="mix-bar" aria-hidden="true">${mix.map((v) => '<i style="width:' + v * 100 + '%"></i>').join('')}</div>
