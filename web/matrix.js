@@ -27,7 +27,12 @@ const storage = 'ppm.matrix.v1'
 const action = (f, t, glyph, i = '', j = '') =>
   `<button data-f="${f}" data-i="${i}" data-j="${j}" aria-label="${esc(t)}" title="${esc(t)}">${glyph ? icon(glyph) : esc(t)}</button>`
 
-export function matrix(data, detail, transfer, config) {
+export function matrix(
+  data,
+  { detail, thumbnail, openGallery },
+  transfer,
+  config,
+) {
   const root = $('compare')
   if (!data.length) {
     root.textContent = '等待首份可换算的投稿。'
@@ -89,12 +94,10 @@ export function matrix(data, detail, transfer, config) {
       !v.rows.length
     )
       return
-    const cols = v.cols
-      .slice(0, 20)
-      .map((c, i) => ({
-        ...validFields(c),
-        name: String(c?.name || i + 1).slice(0, 40),
-      }))
+    const cols = v.cols.slice(0, 20).map((c, i) => ({
+      ...validFields(c),
+      name: String(c?.name || i + 1).slice(0, 40),
+    }))
     const rows = v.rows
       .slice(0, 40)
       .filter((r) => plans.includes(r?.plan))
@@ -152,7 +155,7 @@ export function matrix(data, detail, transfer, config) {
     const text = group(r, j)
       .map((v) => v || '未指定')
       .join(' · ')
-    return `<td><button class="value" data-f="detail" data-i="${i}" data-j="${j}"><b>${t}</b><small>${esc(text)}</small></button>${action('cell', '配置单元格', 'settings-2', i, j)}</td>`
+    return `<td><button class="value" data-f="detail" data-i="${i}" data-j="${j}">${thumbnail(record(r, j))}<b>${t}</b><small>${esc(text)}</small></button>${action('cell', '配置单元格', 'settings-2', i, j)}</td>`
   }
   function tools(axis, i) {
     return [
@@ -173,7 +176,7 @@ export function matrix(data, detail, transfer, config) {
   <button data-f="whole" class="btn ${s.mode === 'whole' ? 'primary' : ''}">整份统一</button>
   <button data-f="equal" class="btn ${s.mode === 'equal' ? 'primary' : ''}">等价折算</button>${action('single', '全部 ×1')}</div>
   <div class="line controls"><select aria-label="指标" id="metric">${opts(metrics, s.metric)}</select>
-  <div class="row">${action('global', '全局默认')}${action('addrow', '＋ 套餐')}${action('addcol', '＋ 比较列')}</div></div>
+  <div class="row"><button data-f="gallery">${icon('images')} 本表图鉴</button>${action('global', '全局默认')}${action('addrow', '＋ 套餐')}${action('addcol', '＋ 比较列')}</div></div>
   <div class="scroll" tabindex="0" aria-label="套餐比较矩阵"><table><thead><tr><th>订阅套餐 / 总价</th>${s.cols.map((c, j) => '<th>' + action('sort', c.name + ' ↓', null, j) + '<div>' + tools('col', j) + '</div></th>').join('')}</tr></thead>
   <tbody>${s.rows
     .map((r, i) => {
@@ -280,6 +283,12 @@ export function matrix(data, detail, transfer, config) {
       i = Number(a),
       j = Number(b),
       r = s.rows[i]
+    if (f === 'gallery') {
+      const items = s.rows
+        .flatMap((row) => s.cols.map((_, j) => record(row, j)))
+        .filter(Boolean)
+      return items.length ? openGallery(items) : toast('当前没有匹配的上榜作品')
+    }
     if (f === 'share') return share('compare', s)
     if (f === 'save' || f === 'load') {
       try {

@@ -819,3 +819,62 @@ select {
     outline-offset: -2px;
   }
 }
+.mini {
+  position: relative;
+  overflow: hidden;
+  flex: none;
+  border-radius: 7px;
+  background: #efe8d7;
+}
+.mini img {
+  width: 100%;
+  aspect-ratio: 4/3;
+  display: block;
+}
+.mini sup {
+  position: absolute;
+  inset: auto 0 0 auto;
+  background: #202b3ce0;
+  color: white;
+  padding: 3px 5px;
+  line-height: 1;
+}
+#legend .mini {
+  width: 52px;
+}
+.value .mini {
+  width: min(100%, 144px);
+  margin-bottom: 6px;
+}
+#linked {
+  background: #f3ebd8;
+  border-radius: 12px;
+  margin: 16px 0;
+  padding: 6px 12px;
+}
+#rankGallery,
+[data-f='gallery'] {
+  color: var(--accent);
+}
+@media (max-width: 375px) {
+  #legend .mini {
+    width: 40px;
+  }
+  #legend button {
+    gap: 4px;
+  }
+  #legend b {
+    font-size: 16px;
+  }
+}
+@media (max-width: 690px) {
+  #compare .controls .row:has([data-f='gallery']) {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  #compare .controls .row:has([data-f='gallery']) button {
+    background: #f5efdf;
+  }
+}

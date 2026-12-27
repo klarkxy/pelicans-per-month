@@ -31,7 +31,12 @@ const colors = [
 ]
 const positive = (v, max) =>
   Number.isFinite(v) && v > 0 && v <= max ? v : null
-export function board(data, detail, compare, config) {
+export function board(
+  data,
+  { detail, thumbnail, openGallery },
+  compare,
+  config,
+) {
   const root = $('board')
   if (!data.length) {
     root.textContent = '还没有可换算的组合，先去展览馆看看吧。'
@@ -70,7 +75,7 @@ export function board(data, detail, compare, config) {
  <div class="plot"><div><div id="chart" role="img" aria-label="鹈鹕产量曲线"></div>
  <input id="scrub" type="range" aria-label="移动排名游标" min="0" step="1"></div>
  <aside><div class="line"><b id="cursor"></b><small>累计产量 · 只</small></div><div id="legend"></div></aside></div>
- <div class="line below"><small id="hint"></small><button id="toTable">在自由比较中打开 ${icon('arrow-up-right')}</button></div></div>
+ <div class="line below"><small id="hint"></small><button id="rankGallery">${icon('images')} 本榜图鉴</button><button id="toTable">在自由比较中打开 ${icon('arrow-up-right')}</button></div></div>
  <details><summary>这些数字怎么算？</summary><p>每条线是一个套餐、模型和客户端组合。按独占额度理论换算，含调试返工，不计限速。多份订阅仅叠加额度，按整数份购买，速度始终按单实例计算。时间轴以 30 天为窗口，不模拟刷新。相同速度会重叠，可在图例中点选查看样本。思考档按原名匹配，不代表模型能力相同。不同组合共享的额度不能相加。</p></details>`
   const chart = init($('chart'), null, {
     renderer: 'canvas',
@@ -149,6 +154,7 @@ export function board(data, detail, compare, config) {
     $('price').setAttribute('aria-pressed', price)
     $('time').setAttribute('aria-pressed', !price)
     $('effort').value = state.effort
+    $('rankGallery').disabled = !rows.length
     $('toTable').disabled = !rows.length
     $('conditions').textContent =
       (state.multi ? '整份叠加' : '单份订阅') +
@@ -172,7 +178,7 @@ export function board(data, detail, compare, config) {
       rows
         .map(
           (r, i) =>
-            `<button data-i="${i}" style="--ink:${color(r)}" title="${esc(label(r))}"><small></small><span>${esc(r.plan_name)}<em>${esc(model(r.group[0]) + ' · ' + r.group[1])}</em></span><b></b></button>`,
+            `<button data-i="${i}" style="--ink:${color(r)}" title="${esc(label(r))}"><small></small>${thumbnail(r)}<span>${esc(r.plan_name)}<em>${esc(model(r.group[0]) + ' · ' + r.group[1])}</em></span><b></b></button>`,
         )
         .join('') || '<p>没有匹配组合，请更换思考档或添加比较对象。</p>'
     $('legend').style.height = Math.max(2, rows.length) * 56 + 'px'
@@ -264,6 +270,7 @@ export function board(data, detail, compare, config) {
     draw(true)
   }
   $('share').onclick = () => share('rank', { ...state, x })
+  $('rankGallery').onclick = () => openGallery(rows)
   $('toTable').onclick = () =>
     compare(
       rows.map((r) => ({

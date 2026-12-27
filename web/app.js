@@ -11,6 +11,7 @@ import {
   drawer,
   reduce,
 } from './ui.js'
+import { sampleIndex } from './model.js'
 import { board } from './board.js'
 import { matrix } from './matrix.js'
 
@@ -103,6 +104,30 @@ function start(data) {
       c,
     ]),
   )
+  const bySample = new Map(works.map((w) => [w.sample, w]))
+  const samplesFor = (r) =>
+    r.samples.map((id) => bySample.get(id)).filter(Boolean)
+  let linked = null,
+    origin,
+    returnY
+  function thumbnail(r) {
+    if (!r) return ''
+    const s = bySample.get(r.samples[0])
+    return s
+      ? '<div class="mini">' +
+          preview(s) +
+          (r.samples.length > 1 ? '<sup>×' + r.samples.length + '</sup>' : '') +
+          '</div>'
+      : ''
+  }
+  function openGallery(rows) {
+    linked = sampleIndex(rows)
+    origin = $('rank').hidden ? 'compare' : 'rank'
+    if ($('drawer').open) $('drawer').close()
+    returnY = window.scrollY
+    for (const f of $('filters').children) f.value = ''
+    location.hash = 'gallery'
+  }
   const tabs = ['rank', 'compare', 'gallery']
   $('app').innerHTML =
     `<header><nav class="wrap"><a class="brand" href="#rank"><i></i>PPM<span>鹈鹕榜</span></a>
@@ -111,9 +136,11 @@ function start(data) {
  <main class="wrap"><section id="rank"><div id="cover"></div><div id="board"></div></section>
  <section id="compare" hidden></section>
  <section id="gallery" hidden><div class="line"><h1>鹈鹕展览馆</h1><b id="total"></b></div>
+ <div id="linked" class="line" hidden><button id="returnTo">${icon('arrow-left')} <span></span></button><button id="clearLink">查看全部作品</button></div>
  <div id="filters" class="row">${[
    ['model', '模型'],
    ['author', '作者'],
+   ['harness', '客户端'],
    ['effort', '思考档'],
  ]
    .map(
@@ -136,22 +163,36 @@ function start(data) {
     drawer('作品详情', byId.get(s.sample)?.outerHTML || preview(s))
   }
   function detail(r) {
-    const samples = r.samples
-      .map((id) => works.find((w) => w.sample === id))
-      .filter(Boolean)
+    const samples = samplesFor(r)
     drawer(
       r.plan_name,
       `<p>${esc(r.group.join(' · '))}</p>
-   <h1>${fmt(r.ppm)} <small>只/月</small></h1>
+   <h1>${fmt(r.ppm)} <small>只/月 · 单份</small></h1>
+   <button class="btn primary" id="groupGallery">${icon('images')} 查看这组作品（${samples.length}）</button>
    <p>$${r.usd} / 月　·　${r.per_usd} 只/美元　·　${r.pph} 只/小时</p>
    <p>${r.n} 份样本 · ${r.authors} 位作者 · 置信度 ${esc(r.confidence)}</p>
    <details><summary>查看换算依据</summary><p>月额度 ${fmt(r.monthly_tokens)} tokens · ${esc(r.workload)} 负载<br>输入、缓存读、缓存写、输出权重分别为 ${esc(r.weights.join(' / '))}<br>数据日期 ${esc(r.data_date)}</p>
    <a href="${repo}/blob/main/SPEC.md">完整公式 ↗</a></details>
    ${samples.map((s) => byId.get(s.sample)?.outerHTML || preview(s)).join('')}`,
     )
+    $('groupGallery').onclick = () => openGallery([r])
+  }
+  const links = { detail, thumbnail, openGallery }
+  $('returnTo').onclick = () => {
+    location.hash = origin
+  }
+  $('clearLink').onclick = () => {
+    linked = null
+    for (const f of $('filters').children) f.value = ''
+    gallery()
   }
   function gallery() {
+    $('linked').hidden = !linked
+    if (linked)
+      $('returnTo').querySelector('span').textContent =
+        origin === 'rank' ? '返回排行榜' : '返回自由比较'
     const list = works
+      .filter((w) => !linked || linked.has(w.sample))
       .filter((w) =>
         [...$('filters').children].every(
           (f) => !f.value || f.value === w[f.name],
@@ -171,7 +212,13 @@ function start(data) {
             preview(w) +
             '<strong>' +
             caption(w) +
-            '</strong><small>' +
+            '</strong>' +
+            (linked
+              ? '<small>' +
+                esc([...linked.get(w.sample)].join(' · ')) +
+                '</small>'
+              : '') +
+            '<small>' +
             esc(
               byId.get(w.sample)?.querySelector('p').textContent || w.harness,
             ) +
@@ -201,14 +248,19 @@ function start(data) {
         .querySelectorAll('.tabs a')
         [i].setAttribute('aria-current', t === tab ? 'page' : 'false')
     })
+    const returning = tab === origin && returnY != null
     if (tab === 'gallery') gallery()
-    else $('grid').replaceChildren()
+    else {
+      $('grid').replaceChildren()
+      linked = null
+      if (returning) config = undefined
+    }
     if (tab === 'rank') {
       if (!chart || config) {
         chart?.dispose()
         chart = board(
           ranked,
-          detail,
+          links,
           (rows) => {
             transfer = rows
             location.hash = 'compare'
@@ -219,12 +271,13 @@ function start(data) {
       chart?.resize()
     }
     if (tab === 'compare' && (!table || transfer || config)) {
-      matrix(ranked, detail, transfer, config)
+      matrix(ranked, links, transfer, config)
       transfer = null
       table = true
     }
     enter($(tab))
-    scrollTo(0, 0)
+    scrollTo(0, returning ? returnY : 0)
+    if (tab !== 'gallery') returnY = null
   }
   $('app').hidden = false
   fallback.hidden = true

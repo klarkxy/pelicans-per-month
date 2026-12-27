@@ -40,3 +40,14 @@ test('field overrides never substitute another model or effort', () => {
   assert.equal(findRow([r], 'pro', group), r)
   assert.equal(findRow([r], 'pro', ['a', 'b', 'low']), undefined)
 })
+
+import { sampleIndex } from './model.js'
+test('linked gallery keeps only counted samples and groups shared projections', () => {
+  const a = { plan_name: 'A', samples: ['one', 'two'] }
+  const b = { plan_name: 'B', samples: ['two'] }
+  const index = sampleIndex([a, b, undefined, a])
+  assert.deepEqual([...index.keys()], ['one', 'two'])
+  assert.deepEqual([...index.get('two')], ['A', 'B'])
+  assert.deepEqual([...index.get('one')], ['A'])
+  assert.equal(sampleIndex([]).size, 0)
+})

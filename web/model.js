@@ -54,3 +54,17 @@ export function findRow(data, plan, group) {
     (r) => r.plan === plan && r.group.every((v, i) => v === group[i]),
   )
 }
+
+// A work can fund several plan projections. Match only the report's actual
+// samples, never every submission with a similar model name.
+export function sampleIndex(rows) {
+  const index = new Map()
+  for (const row of new Set(rows)) {
+    if (!row) continue
+    for (const id of row.samples) {
+      if (!index.has(id)) index.set(id, new Set())
+      index.get(id).add(row.plan_name)
+    }
+  }
+  return index
+}
