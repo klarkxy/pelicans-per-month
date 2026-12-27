@@ -23,7 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts && npm test
       - run: python -m unittest -v && python ppm.py
+      - run: npm run build
   build:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -54,12 +60,18 @@ jobs:
           sparse-checkout: |
             /data/adopted.csv
             /data/conventions.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts && npm test
       - name: Verify and build the public site
         run: |
           python -m unittest -v
           python ppm.py .rap > report.json
           git -C .rap rev-parse HEAD > upstream.txt
           python build_site.py
+          npm run build
       - uses: actions/upload-artifact@v4
         with:
           name: ppm-report

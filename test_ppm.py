@@ -36,6 +36,7 @@ class Tests(unittest.TestCase):
         self.assertEqual((r['ppm'], r['per_usd'], r['pph'], r['confidence'], r['n'], r['authors']),
                          (245, 12.25, 3600, 'medium', 5, 2))
         self.assertEqual(r['samples'], ['0', '1', '2', '3', '4'])
+        self.assertEqual(tuple(r['standard_mix']), (.025, .97, 0, .005))
 
     def test_scale_invariant_exact_ppm_and_iqr_boundary(self):
         # 10x scaled weights (0.1,0.01,0,0.7) vs (1,0.1,0,7): exact integer PPM & exact 50% IQR boundary
