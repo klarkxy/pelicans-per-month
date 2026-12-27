@@ -20,10 +20,12 @@
 - `--ignore-rules`：不加载用户或项目 execpolicy `.rules` 文件。
 - `--no-subagents` 与 `--disable multi_agent`：禁用子 Agent 工具，确保单会话直接作画。
 - `--disable plugins`、`--disable hooks`、`--disable apps`：关闭插件、Hooks 与外部应用连接器。
+- `--disable memories`、`--disable image_generation`：关闭默认启用的跨会话个人记忆（`memories`）与内置生图能力（`image_generation`），防止引入历史上下文或内置生图干扰。
 - `-c project_doc_max_bytes=0`：将 `AGENTS.md` / `AGENTS.override.md` 读取上限设为 `0`，防止加载全局 `$CODEX_HOME/AGENTS.md`。
+- `-c 'approval_policy="never"'` 与 `-s workspace-write`（Linux / macOS 优先）：配合 `--ignore-user-config` 时，非交互 `codex exec` 默认审批策略仍会要求人工确认并拒绝执行，因此须显式关闭审批提示，同时将命令执行限制在工作区可写沙箱内。
+- `--dangerously-bypass-approvals-and-sandbox`（Windows 及未受信任临时目录降级场景）：在未受信任的新建临时目录（尤其是 Windows 原生终端）下，`-s workspace-write` 会静默降级为 `read-only` 沙箱并拦截写入；此时须改用该参数，并严格留在独立空沙箱内运行且事后审计 `codex-raw.jsonl` 中的全部 `command_execution` 事件。
 - `--skip-git-repo-check`：允许在非 Git 仓库的空沙箱目录执行。
 - `--ephemeral`：不将本次会话落盘持久化。
-- `-s workspace-write`：将命令执行限制在工作区可写沙箱内。
 - `-C <sandbox_dir>`：指定独立沙箱工作根目录。
 - `--json`：以 JSONL 格式输出结构化事件（含 `turn.completed` 用量）。
 
@@ -50,7 +52,10 @@ done
     --disable plugins \
     --disable hooks \
     --disable apps \
+    --disable memories \
+    --disable image_generation \
     -c project_doc_max_bytes=0 \
+    -c 'approval_policy="never"' \
     --skip-git-repo-check \
     --ephemeral \
     -s workspace-write \
@@ -64,7 +69,11 @@ done
 )
 ```
 
+> **未受信任临时目录降级提示**：若当前环境在未受信任的新建临时目录中将 `-s workspace-write` 静默降级为 `read-only`（日志出现 `writing is blocked by read-only sandbox` 或写入被拒），请将上述 `-c 'approval_policy="never"'` 与 `-s workspace-write` 替换为 `--dangerously-bypass-approvals-and-sandbox`，严格保持空沙箱隔离，并在会话结束后审计 `codex-raw.jsonl` 中的全部 `command_execution` 事件（同时在 PR 的 `Method` 中说明实际参数）。
+
 ### Windows（PowerShell）
+
+> **Windows 沙箱与审计提示**：在 Windows 原生终端的新建未受信任临时目录中，即使同时传入 `-s workspace-write` 与 `-c approval_policy="never"`，Codex 仍会静默降级为 `read-only` 沙箱并拦截写入。因此在 Windows 下直接使用 `--dangerously-bypass-approvals-and-sandbox`；**务必严格保持独立空沙箱 `$Sandbox` 隔离**，并在会话结束后逐条审计 `$RawLog`（`codex-raw.jsonl`）中的 `command_execution` 事件，确认无越界读写或外部模型调用（同时在 PR 的 `Method` 中说明实际参数）。
 
 ```powershell
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制四个题目文件到 `$RunDir\sandbox" }
@@ -96,10 +105,12 @@ try {
       --disable plugins `
       --disable hooks `
       --disable apps `
+      --disable memories `
+      --disable image_generation `
       -c project_doc_max_bytes=0 `
       --skip-git-repo-check `
       --ephemeral `
-      -s workspace-write `
+      --dangerously-bypass-approvals-and-sandbox `
       -C $Sandbox `
       -m gpt-5.4 `
       -c model_reasoning_effort=high `
@@ -167,7 +178,8 @@ python skills/ppm-submit/scripts/parse_usage.py --harness codex-cli --model gpt-
 
 ## 注意事项与常见坑
 
-- **宿主机全局 skills 核查（决定 `clean` vs `custom`）**：`--ignore-user-config` 会跳过 `$CODEX_HOME/config.toml` 且 `-c project_doc_max_bytes=0` 可拦截 `$CODEX_HOME/AGENTS.md`，但宿主机全局 skills 目录（`$CODEX_HOME/skills`、`~/.agents/skills`）仍会被扫描。运行前必须确认这两个目录下**没有任何生效中的个人自定义技能**方可标 `"setup": "clean"`；若仍保留普通个人技能，请如实标 `"setup": "custom"`（仅展出）；若存在任何针对鹈鹕题的专用解题技能或模板，则违反公平红线，**禁止投稿**。
-- **不要误用 `-a` 传给 `codex exec`**：`-a/--ask-for-approval` 是顶层 `codex` 交互参数而非 `codex exec` 子命令参数；`codex exec` 非交互模式默认自主执行，不弹窗等待人工确认。
-- **Windows 沙箱说明**：Windows 上 `-s workspace-write` 使用受限令牌沙箱；若特定环境下沙箱初始化失败而不得不改用 `--dangerously-bypass-approvals-and-sandbox`，仍须严格留在空沙箱目录内运行并在 PR 的 `Method` 中说明实际参数。
-- **关于 `-c` 弃用提示**：部分版本会提示 `-c/--config` 为 legacy 覆盖方式，但在 `codex exec` 中仍是目前覆盖 `project_doc_max_bytes` 与 `model_reasoning_effort` 的有效参数。
+- **宿主机全局 skills 核查（决定 `clean` vs `custom`）**：即使同时传入 `--ignore-user-config`、`--disable plugins` 与 `-c project_doc_max_bytes=0`（可分别跳过 `$CODEX_HOME/config.toml`、关闭插件并拦截 `$CODEX_HOME/AGENTS.md`），Codex 仍会扫描并加载宿主机全局 skills 目录（`$CODEX_HOME/skills`、`~/.agents/skills`）。运行前必须确认这两个目录下**没有任何生效中的个人自定义技能**（或在运行期间临时移出/清空）方可标 `"setup": "clean"`；若仍保留普通个人技能，请如实标 `"setup": "custom"`（仅展出）；若存在任何针对鹈鹕题的专用解题技能或模板，则违反公平红线，**禁止投稿**。
+- **关闭默认启用的 `memories` 与 `image_generation`**：`codex-cli 0.179.0` 中 `memories` 与 `image_generation` 均为默认开启的稳定特性；纯净跑分务必加上 `--disable memories --disable image_generation`，防止载入跨会话个人记忆或调用内置生图工具。
+- **非交互审批策略与未受信任目录降级（不要误用 `-a` 传给 `codex exec`）**：`-a/--ask-for-approval` 是顶层 `codex` 参数而非 `codex exec` 子命令参数。在 `codex exec` 中使用 `--ignore-user-config` 时，默认审批策略仍为人工确认，非交互模式下无法弹窗确认，会直接拒绝全部命令执行与文件写入（报错 `Rejected("approval request failed")`），因此**必须**显式传入 `-c 'approval_policy="never"'` 或 `--dangerously-bypass-approvals-and-sandbox`。此外，在未受信任的新建临时目录（尤其是 Windows 原生终端）下，即使同时传入 `-c approval_policy="never"`，`-s workspace-write` 仍会静默降级为 `read-only` 沙箱并拦截写入（`writing is blocked by read-only sandbox`），此时须改用 `--dangerously-bypass-approvals-and-sandbox`。
+- **Windows 沙箱与事件审计**：由于 Windows 原生终端在未受信任临时目录下 `-s workspace-write` 会降级为 `read-only`，Windows 配方直接使用 `--dangerously-bypass-approvals-and-sandbox`。采用该参数时，必须严格留在仓库外的独立空沙箱目录内运行，并在会话结束后逐条核查 `codex-raw.jsonl` 中的全部 `command_execution` 事件以及沙箱内新生成的临时脚本（确认无越界访问或外部模型/网络调用；若轨迹缺失导致无法核实合规性，则不得标记 `"setup": "clean"`，若触犯公平红线须直接作废），同时在 PR 的 `Method` 中说明实际参数与审计结果。
+- **关于 `-c` 弃用提示**：部分版本会提示 `-c/--config` 为 legacy 覆盖方式，但在 `codex exec` 中仍是目前覆盖 `project_doc_max_bytes`、`approval_policy` 与 `model_reasoning_effort` 的有效参数。
