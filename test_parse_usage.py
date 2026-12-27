@@ -1416,6 +1416,40 @@ class ParseUsageTests(unittest.TestCase):
             parse_usage.parse_log("kimi-code", stdout_stream)
         self.assertIn("wire.jsonl", str(ctx.exception))
 
+    def test_kimi_24_turn_usage_records_and_nested_step_end(self):
+        lines = [
+            json.dumps({
+                "type": "context.append_loop_event",
+                "agentId": "main",
+                "event": {
+                    "type": "step.end",
+                    "step": 1,
+                    "usage": {"inputOther": 5579, "output": 151, "inputCacheRead": 7680, "inputCacheCreation": 0},
+                },
+            }),
+            json.dumps({
+                "type": "usage.record",
+                "agentId": "main",
+                "model": "kimi-code/k3.2-flash",
+                "usage": {"inputOther": 5579, "output": 151, "inputCacheRead": 7680, "inputCacheCreation": 0},
+                "usageScope": "turn",
+            }),
+            json.dumps({
+                "type": "usage.record",
+                "agentId": "main",
+                "model": "kimi-code/k3.2-flash",
+                "usage": {"inputOther": 8775, "output": 5969, "inputCacheRead": 13259, "inputCacheCreation": 0},
+                "usageScope": "turn",
+            }),
+        ]
+        out = parse_usage.parse_log("kimi-code", "\n".join(lines))
+        self.assertEqual(out["harness"], "kimi-code")
+        self.assertEqual(out["model"], "kimi-code/k3.2-flash")
+        self.assertEqual(
+            out["usage"],
+            {"input": 14354, "cache_read": 20939, "cache_write": 0, "output": 6120},
+        )
+
     # 13. Robustness: Unicode LS, post-JSON corruption, multi-session, ppm bounds, model regex
     def test_robustness_unicode_ls_post_json_corrupt_multisession_and_bounds(self):
         # U+2028 inside JSON string must NOT split JSONL line
