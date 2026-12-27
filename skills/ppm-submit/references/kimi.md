@@ -17,9 +17,10 @@
 复用 `SKILL.md` 第 1 步在仓库外部创建的唯一临时根目录 `$RUN_DIR` / `$RunDir`，在其下使用互不嵌套的目录：
 1. `sandbox/`：已仅复制 `prompt.txt`、`TASK.md`、`acceptance.py`、`ppm.py`；
 2. `empty-skills/`：空目录（传给 `--skills-dir`，用于彻底替换自动发现的用户、项目与 `~/.agents/skills/` 技能目录，并覆盖 `merge_all_available_skills`）；
-3. `kimi-home/`：独立 `KIMI_CODE_HOME` 目录：
-   - **订阅 / OAuth 登录**：先在独立目录执行一次 `KIMI_CODE_HOME="<kimi_home>" kimi login`（不安装任何插件、MCP、hooks、`[secondary_model]` 或 `AGENTS.md`）；若默认 `~/.kimi-code` 已完成 OAuth 登录且经核查其 `mcp.json` 为空（`{"mcpServers": {}}`）且无 `AGENTS.md`、`plugins/`、`hooks`、`[secondary_model]`，也可直接沿用默认 `~/.kimi-code`（避免复制 OAuth 刷新凭据到临时目录），同样依赖 `--skills-dir <空目录>` 屏蔽全部个人技能并在事后核查 `wire.jsonl`；
-   - **API Key 模式**：无需提前登录，直接通过 `KIMI_MODEL_NAME`、`KIMI_MODEL_API_KEY`（及可选 `KIMI_MODEL_BASE_URL`、`KIMI_MODEL_PROVIDER_TYPE`、`KIMI_MODEL_THINKING_EFFORT`）在内存中注入临时 Provider；
+3. `kimi-home/`：独立 `KIMI_CODE_HOME` 目录（或经核查满足纯净条件的默认 `~/.kimi-code`）：
+   - **订阅 / OAuth 登录（独立目录）**：先在 `$RUN_DIR/kimi-home` 执行一次 `KIMI_CODE_HOME="$RUN_DIR/kimi-home" kimi login`（不安装任何插件、MCP、hooks、`[secondary_model]` 或 `AGENTS.md`）；
+   - **订阅 / OAuth 登录（复用已登录默认目录）**：若默认 `~/.kimi-code` 已完成登录且经核查 `mcp.json` 为空（`{"mcpServers": {}}`）、无 `AGENTS.md`、`plugins/`、`hooks` 与 `[secondary_model]`，可直接在运行示例前显式指定 `KIMI_HOME="$HOME/.kimi-code"`（PowerShell：`$KimiHome = Join-Path $HOME ".kimi-code"`），让启动与会话日志检索统一指向该目录（避免复制 OAuth 刷新凭据到临时目录），同时继续用 `--skills-dir <空目录>` 屏蔽全部用户与项目技能；
+   - **API Key 模式**：无需提前登录，直接使用 `$RUN_DIR/kimi-home` 并通过 `KIMI_MODEL_NAME`、`KIMI_MODEL_API_KEY`（及可选 `KIMI_MODEL_BASE_URL`、`KIMI_MODEL_PROVIDER_TYPE`、`KIMI_MODEL_THINKING_EFFORT`）在内存中注入临时 Provider；
 4. `logs/`：保存 stdout JSONL。
 
 关键参数与环境变量说明（已基于 `kimi-code 2.4.1` 实测核实）：
@@ -28,7 +29,7 @@
 - `--output-format stream-json`：仅与 `-p` 同用，按行输出 JSONL，并在结束行输出 `{"role":"meta","type":"session.resume_hint","session_id":"..."}`，便于脚本精确定位会话的 `wire.jsonl`。
 - `--skills-dir <empty_skills_dir>`：本次启动**替换**所有自动发现的技能目录（包括 `~/.kimi-code/skills/`、`~/.agents/skills/` 及项目技能目录）。
 - `KIMI_CODE_BUILTIN_PRODUCT_SKILLS=0`、`KIMI_DISABLE_TELEMETRY=1`、`KIMI_CODE_NO_AUTO_UPDATE=1`、`KIMI_CODE_TRUST_WORKSPACE=1`：关闭内置产品说明技能、遥测、自动更新检查，并为当前进程临时信任空沙箱目录。
-- **MCP 与子 Agent 隔离核查**：`kimi-code 2.4.1` 不支持通过环境变量禁用单个内置工具名；隔离 MCP 须确保 `$KIMI_CODE_HOME/mcp.json` 为空且不加载插件，单模型约束须确保 `config.toml` 未配置 `[secondary_model]`，并在跑完后核查 `wire.jsonl` 的 `profile.bind`（`agentsMdPaths: []`、无 User/Project/Extra 技能）、`tool.call`（0 次 `mcp__*` / `Agent` / `AgentSwarm` / 越界读取）及 `sessions/<workspaceId>/<sessionId>/agents/` 下仅存在 `main/` 目录。
+- **MCP 与单模型/单代理隔离核查**：`kimi-code 2.4.1` 无单独禁用内置 `Agent`/`AgentSwarm` 工具名的环境变量，但在配置层确保 `$KIMI_CODE_HOME/mcp.json` 为空、无自定义插件/hooks，且 `config.toml` 未配置 `[secondary_model]`（无外挂子代理模型池），即可在启动前杜绝外部 MCP 与外部模型调用；跑完后须核查 `wire.jsonl` 的 `profile.bind`（`agentsMdPaths: []`、无 User/Project/Extra 技能）、`tool.call`（0 次 `mcp__*` / `Agent` / `AgentSwarm` / 越界读取），以及 `sessions/<workspaceId>/<sessionId>/agents/` 下仅存在 `main/` 目录（若出现 `agent-*` 子代理目录，单看 `agents/main/wire.jsonl` 会遗漏子代理用量，不得作为完整计量提交）。
 
 ### Linux / macOS（bash）
 
@@ -36,14 +37,16 @@
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制四个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
-KIMI_HOME="$RUN_DIR/kimi-home"
+# 默认使用独立隔离目录；若复用经核查纯净的默认目录，请预先 export KIMI_HOME="$HOME/.kimi-code"
+KIMI_HOME="${KIMI_HOME:-$RUN_DIR/kimi-home}"
 EMPTY_SKILLS="$RUN_DIR/empty-skills"
 STDOUT_LOG="$RUN_DIR/logs/kimi-stdout.jsonl"
 mkdir -p "$KIMI_HOME" "$EMPTY_SKILLS" "$RUN_DIR/logs" || exit 1
 for f in prompt.txt TASK.md acceptance.py ppm.py; do
   [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
 done
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")" || exit 1
+PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt"; printf x)" || exit 1
+PROMPT_TEXT="${PROMPT_TEXT%x}"
 
 # 若使用 OAuth 订阅，先一次性登录该纯净目录：
 # KIMI_CODE_HOME="$KIMI_HOME" kimi login
@@ -100,7 +103,8 @@ echo "Wire log: $WIRE_LOG"
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制四个题目文件到 `$RunDir\sandbox" }
 $RunDir      = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox     = Join-Path $RunDir "sandbox"
-$KimiHome    = Join-Path $RunDir "kimi-home"
+# 默认使用独立隔离目录；若复用经核查纯净的默认目录，请预先设置 $KimiHome = Join-Path $HOME ".kimi-code"
+if (-not $KimiHome) { $KimiHome = Join-Path $RunDir "kimi-home" }
 $EmptySkills = Join-Path $RunDir "empty-skills"
 $LogDir      = Join-Path $RunDir "logs"
 $StdoutLog   = Join-Path $LogDir "kimi-stdout.jsonl"
