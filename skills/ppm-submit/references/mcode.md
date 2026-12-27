@@ -1,0 +1,498 @@
+# MiniMax Code CLI（`mcode`）纯净运行配方
+
+## 概览
+
+| 项目 | 说明 |
+| --- | --- |
+| 建议 `harness` ID | `mcode`（`parse_usage.py` 同时支持别名 `minimax-code`、`mcode-cli`） |
+| 版本查看命令 | `mcode --version`（输出形如 `0.9.2`，直接写入 `metadata.json` 的 `version`） |
+| 纯净隔离等级 | **条件纯净 `setup: "clean"`**（须使用独立纯净 `--profile <clean-name>` 或独立 `MINIMAX_DATA_DIR` 配合 `--config`、`--advisor off`、`--no-ptc`；复用日常 `~/.minimax` 会在提示词与工具列表中带入 `<user_profile>` 记忆、`mcp.json`、个人 `~/.minimax/skills/` 与本地插件，须如实标 `"custom"`） |
+| 推荐原始输出 | `mcode exec --output-format stream-json`（保留逐步骤 `tool_call` 事件便于红线审计，末行 `exec.completed` 携带整场精确汇总 `result.usage`）；亦支持 `--output-format json`（仅终态 `exec.result`，无工具轨迹） |
+| 凭据与登录态 | 支持 MiniMax OAuth（`mcode login --region global|cn --profile <name>`）及 `MINIMAX_API_KEY`；OAuth 凭据键绑定各配置目录的 `auth` 路径，因此纯净隔离应为专用 profile 完成一次独立登录，切勿直接复制主目录 `auth/` |
+
+## 纯净沙箱启动命令
+
+复用 `SKILL.md` 第 1 步在仓库外部创建的唯一临时根目录 `$RUN_DIR` / `$RunDir`（其下 `sandbox/` 已仅放入 `prompt.txt`、`TASK.md`、`acceptance.py`、`ppm.py`），并确保使用**专用的纯净 Profile**（例如 `ppm-clean`，目录为 `~/.minimax-ppm-clean`，其中无个人 `mcp.json`、无 `skills/`、无本地插件、无 `AGENTS.md`、无历史记忆）：
+
+```sh
+# 国际端套餐一次性登录纯净 profile（国内端改用 --region cn）
+mcode login --region global --profile ppm-clean
+```
+
+在 `$RUN_DIR/config/mcode-clean.yaml` 中写入纯净运行时配置（并保留该纯净 profile 的 `provider:` 官方托管目录区块，确保如 `minimax/DeepSeek-Flash` 等远端同步模型正常解析）：
+
+```yaml
+logLevel: info
+dataContribution:
+  enabled: false
+telemetry:
+  enabled: false
+
+agents:
+  default:
+    tools: [read, write, edit, bash, grep, glob]
+    builtinTools: []
+    skills: []
+    features:
+      mavis: false
+      delegation: false
+      webSearch: false
+
+memory:
+  enabled: false
+  proactive: false
+
+nexus:
+  enabled: false
+
+askUser:
+  enabled: false
+
+skills:
+  external:
+    enabled: false
+
+skillEvolve:
+  enabled: false
+
+plugins:
+  onlyOfficial: true
+  forbidden:
+    - image-generation
+    - video-creater
+
+advisor:
+  enabled: false
+
+defaultAdvisor:
+  enabled: false
+
+taskSuggestion:
+  enabled: false
+
+promptSuggestion:
+  enabled: false
+
+nextStepBox:
+  enabled: false
+
+beta:
+  autoMemory: false
+  skillEvolve: false
+  skillEvolveBuiltinMr: false
+  skillProposal: false
+  browserBridge: false
+  filePanelBrowser: false
+  filePanelBrowserMultiTab: false
+  browserUseTooling: false
+  browserAgentCursor: false
+  desktopPlanMode: false
+  keepAlive: false
+  promptOverride: false
+  asr: false
+  taskHistoryProjectGrouping: false
+  threadGoal: false
+  mcodeTools: false
+  codexOAuth: false
+  ptc: false
+  ptcScripts: false
+  ptcStore: false
+  pluginMarketplaces: false
+  modelAccess: false
+  reviewStatus: false
+  compactionModel: false
+```
+
+关键参数与配置说明（均经 `mcode 0.9.2` 实测核实）：
+
+- `--profile <clean-name>`：指向独立的纯净账户与数据目录（`~/.minimax-<clean-name>`），彻底隔离日常 Desktop/CLI 主目录 `~/.minimax` 中的个人记忆（`<user_profile>`）、`mcp.json`、个人 `skills/` 与本地插件。
+- `--config <mcode-clean.yaml>`：替换运行时配置文件，通过 `skills.external.enabled: false` 关闭 `~/.agents/skills/`、`~/.claude/skills/`、`~/.codex/skills/` 与工作区外置技能自动扫描，通过 `plugins.onlyOfficial: true` 禁止本地插件，并通过 `plugins.forbidden` 屏蔽内置生图/生视频插件以在技术层守住公平红线。
+- `--advisor off`：**显式关闭单次会话 Advisor 副模型复审**，确保全程单一模型。**重要坑点**：切勿在 `--config` 中同时写 `beta.advisor: false` 与 CLI 参数 `--advisor off`，否则 `mcode 0.9.2` 会在启动前直接报错退出（exit 3）；仅需在 YAML 中设置 `advisor.enabled: false` 与 `defaultAdvisor.enabled: false` 并保留 `--advisor off`。
+- `--no-ptc`：关闭 Programmatic Tool Calling，保持标准原生工具调用。
+- `--cwd <sandbox>` + `--permission full`：锁定独立空沙箱目录并在无头模式下自动放行沙箱内文件读写与 `acceptance.py` 自测。
+- `--output-format stream-json` + `--diagnostics-dir <diag_dir>`：将完整 NDJSON 事件流保存到沙箱外的 `logs/mcode-stream.jsonl`，同时将执行诊断（步数、工具数、退出状态）写入全新的 `diag/` 目录（注意 `--diagnostics-dir` 目标目录必须为空或尚不存在）。
+- `--input -`：从标准输入原样读取 `sandbox/prompt.txt`，避免多行文本被 Shell 转义破坏。
+- `MAVIS_REGION=en`（国际端）或 `cn`（国内端），配合 `MCODE_DISABLE_TELEMETRY=1` 与 `DO_NOT_TRACK=1` 固定区域并关闭遥测。
+
+### Linux / macOS（bash）
+
+```bash
+: "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制四个题目文件到 \$RUN_DIR/sandbox}"
+RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
+SANDBOX="$RUN_DIR/sandbox"
+CLEAN_CFG="$RUN_DIR/config/mcode-clean.yaml"
+RAW_LOG="$RUN_DIR/logs/mcode-stream.jsonl"
+DIAG_DIR="$RUN_DIR/diag"
+PROFILE="${MCODE_PROFILE:-ppm-clean}"
+mkdir -p "$RUN_DIR/config" "$RUN_DIR/logs" "$DIAG_DIR" || exit 1
+for f in prompt.txt TASK.md acceptance.py ppm.py; do
+  [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
+done
+
+cat > "$CLEAN_CFG" <<'EOF'
+logLevel: info
+dataContribution:
+  enabled: false
+telemetry:
+  enabled: false
+agents:
+  default:
+    tools: [read, write, edit, bash, grep, glob]
+    builtinTools: []
+    skills: []
+    features:
+      mavis: false
+      delegation: false
+      webSearch: false
+memory:
+  enabled: false
+  proactive: false
+nexus:
+  enabled: false
+askUser:
+  enabled: false
+skills:
+  external:
+    enabled: false
+skillEvolve:
+  enabled: false
+plugins:
+  onlyOfficial: true
+  forbidden:
+    - image-generation
+    - video-creater
+advisor:
+  enabled: false
+defaultAdvisor:
+  enabled: false
+taskSuggestion:
+  enabled: false
+promptSuggestion:
+  enabled: false
+nextStepBox:
+  enabled: false
+beta:
+  autoMemory: false
+  skillEvolve: false
+  skillEvolveBuiltinMr: false
+  skillProposal: false
+  browserBridge: false
+  filePanelBrowser: false
+  filePanelBrowserMultiTab: false
+  browserUseTooling: false
+  browserAgentCursor: false
+  desktopPlanMode: false
+  keepAlive: false
+  promptOverride: false
+  asr: false
+  taskHistoryProjectGrouping: false
+  threadGoal: false
+  mcodeTools: false
+  codexOAuth: false
+  ptc: false
+  ptcScripts: false
+  ptcStore: false
+  pluginMarketplaces: false
+  modelAccess: false
+  reviewStatus: false
+  compactionModel: false
+EOF
+
+# 从纯净 profile 的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
+python3 - "$PROFILE" "$CLEAN_CFG" <<'PY'
+import pathlib, sys
+profile, cfg_out = sys.argv[1], pathlib.Path(sys.argv[2])
+pdir = pathlib.Path.home() / (".minimax" if profile == "default" else f".minimax-{profile}")
+src = pdir / "config.yaml"
+if src.is_file():
+    lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
+    block, capture = [], False
+    for ln in lines:
+        if ln.startswith("provider:"):
+            capture = True
+            block.append(ln)
+        elif capture:
+            if ln and not ln[0].isspace() and not ln.startswith("#"):
+                break
+            block.append(ln)
+    if block:
+        with cfg_out.open("a", encoding="utf-8") as fh:
+            fh.write("\n" + "".join(block))
+PY
+
+(
+  cd "$SANDBOX" || exit 1
+  unset OLDPWD
+  MAVIS_REGION="${MAVIS_REGION:-en}" \
+  MCODE_DISABLE_TELEMETRY=1 \
+  DO_NOT_TRACK=1 \
+  mcode exec \
+    --profile "$PROFILE" \
+    --config "$CLEAN_CFG" \
+    --cwd "$SANDBOX" \
+    --model minimax/MiniMax-M4 \
+    --effort high \
+    --advisor off \
+    --no-ptc \
+    --permission full \
+    --output-format stream-json \
+    --diagnostics-dir "$DIAG_DIR" \
+    --timeout 1500s \
+    --input - \
+    < "$SANDBOX/prompt.txt" \
+    > "$RAW_LOG"
+)
+```
+
+### Windows（PowerShell）
+
+```powershell
+if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制四个题目文件到 `$RunDir\sandbox" }
+$RunDir   = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
+$Sandbox  = Join-Path $RunDir "sandbox"
+$CfgDir   = Join-Path $RunDir "config"
+$LogDir   = Join-Path $RunDir "logs"
+$DiagDir  = Join-Path $RunDir "diag"
+$CleanCfg = Join-Path $CfgDir "mcode-clean.yaml"
+$RawLog   = Join-Path $LogDir "mcode-stream.jsonl"
+$Profile  = if ($env:MCODE_PROFILE) { $env:MCODE_PROFILE } else { "ppm-clean" }
+$Region   = if ($env:MAVIS_REGION) { $env:MAVIS_REGION } else { "en" }
+New-Item -ItemType Directory -Force -Path $CfgDir, $LogDir, $DiagDir | Out-Null
+foreach ($f in @("prompt.txt", "TASK.md", "acceptance.py", "ppm.py")) {
+  $p = Join-Path $Sandbox $f
+  if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "缺少 $p" }
+}
+
+@'
+logLevel: info
+dataContribution:
+  enabled: false
+telemetry:
+  enabled: false
+agents:
+  default:
+    tools: [read, write, edit, bash, grep, glob]
+    builtinTools: []
+    skills: []
+    features:
+      mavis: false
+      delegation: false
+      webSearch: false
+memory:
+  enabled: false
+  proactive: false
+nexus:
+  enabled: false
+askUser:
+  enabled: false
+skills:
+  external:
+    enabled: false
+skillEvolve:
+  enabled: false
+plugins:
+  onlyOfficial: true
+  forbidden:
+    - image-generation
+    - video-creater
+advisor:
+  enabled: false
+defaultAdvisor:
+  enabled: false
+taskSuggestion:
+  enabled: false
+promptSuggestion:
+  enabled: false
+nextStepBox:
+  enabled: false
+beta:
+  autoMemory: false
+  skillEvolve: false
+  skillEvolveBuiltinMr: false
+  skillProposal: false
+  browserBridge: false
+  filePanelBrowser: false
+  filePanelBrowserMultiTab: false
+  browserUseTooling: false
+  browserAgentCursor: false
+  desktopPlanMode: false
+  keepAlive: false
+  promptOverride: false
+  asr: false
+  taskHistoryProjectGrouping: false
+  threadGoal: false
+  mcodeTools: false
+  codexOAuth: false
+  ptc: false
+  ptcScripts: false
+  ptcStore: false
+  pluginMarketplaces: false
+  modelAccess: false
+  reviewStatus: false
+  compactionModel: false
+'@ | Set-Content -LiteralPath $CleanCfg -Encoding utf8
+
+# 从纯净 profile 的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
+@'
+import pathlib, sys
+profile, cfg_out = sys.argv[1], pathlib.Path(sys.argv[2])
+pdir = pathlib.Path.home() / (".minimax" if profile == "default" else f".minimax-{profile}")
+src = pdir / "config.yaml"
+if src.is_file():
+    lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
+    block, capture = [], False
+    for ln in lines:
+        if ln.startswith("provider:"):
+            capture = True
+            block.append(ln)
+        elif capture:
+            if ln and not ln[0].isspace() and not ln.startswith("#"):
+                break
+            block.append(ln)
+    if block:
+        with cfg_out.open("a", encoding="utf-8") as fh:
+            fh.write("\n" + "".join(block))
+'@ | python - $Profile $CleanCfg
+if ($LASTEXITCODE -ne 0) { throw "追加官方 provider 目录失败" }
+
+$Overrides = @{
+  MAVIS_REGION            = $Region
+  MCODE_DISABLE_TELEMETRY = "1"
+  DO_NOT_TRACK            = "1"
+}
+$PrevEnv = @{}
+foreach ($k in $Overrides.Keys) {
+  $PrevEnv[$k] = [Environment]::GetEnvironmentVariable($k, "Process")
+}
+$PrevConsoleEncoding = [Console]::OutputEncoding
+$pushed = $false
+try {
+  foreach ($k in $Overrides.Keys) {
+    [Environment]::SetEnvironmentVariable($k, $Overrides[$k], "Process")
+  }
+  [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+  Push-Location -LiteralPath $Sandbox -ErrorAction Stop
+  $pushed = $true
+  $PromptText = Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8
+  $PromptText | mcode exec `
+    --profile $Profile `
+    --config $CleanCfg `
+    --cwd $Sandbox `
+    --model minimax/MiniMax-M4 `
+    --effort high `
+    --advisor off `
+    --no-ptc `
+    --permission full `
+    --output-format stream-json `
+    --diagnostics-dir $DiagDir `
+    --timeout 1500s `
+    --input - `
+    | Out-File -LiteralPath $RawLog -Encoding utf8
+  $McodeExit = $LASTEXITCODE
+  if ($McodeExit -ne 0) { throw "mcode exec 退出失败 (exit=$McodeExit)" }
+} finally {
+  if ($pushed) { Pop-Location }
+  [Console]::OutputEncoding = $PrevConsoleEncoding
+  foreach ($k in $PrevEnv.Keys) {
+    [Environment]::SetEnvironmentVariable($k, $PrevEnv[$k], "Process")
+  }
+}
+```
+
+## 模型与思考档参数
+
+- **模型**：`--model <provider/model>`。MiniMax 托管套餐常见模型与上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) `served_model` 对齐关系如下：
+  - `minimax/MiniMax-M3.1-Flash` → `metadata.json` 填 `"model": "minimax-m3.1-flash"`
+  - `minimax/MiniMax-M4` → `metadata.json` 填 `"model": "minimax-m4"`
+  - `minimax/DeepSeek-Flash` → `metadata.json` 填 `"model": "deepseek-v4.1-flash"`
+  - `minimax/MiniMax-M3` → `metadata.json` 填 `"model": "minimax-m3"`
+- **思考档**：`--effort <level>`。支持档位以所选模型目录为准（例如 `MiniMax-M4` 支持 `low`/`medium`/`high`/`xhigh`/`max`；`MiniMax-M3.1-Flash` 与 `DeepSeek-Flash` 支持 `low`/`medium`/`high`/`xhigh`/`max`/`default`）；未支持思考档时填 `default`。
+
+## 原始 Usage 输出结构与 SPEC.md 四栏映射
+
+使用 `--output-format stream-json` 时，stdout 按行输出 `exec.started`、`session.started`、`turn.started`、逐步骤 `item.started` / `item.updated` / `item.completed`（含全部 `tool_call` 与思考轨迹）、`turn.completed`（或 `turn.failed`），并在末行输出一条 `type: "exec.completed"`，其 `result` 与 `--output-format json` 输出的单条 `exec.result` 完全同构：
+
+```json
+{
+  "schemaVersion": 1,
+  "sequence": 1420,
+  "runId": "exec_turn_example",
+  "sessionId": "mvs_example",
+  "turnId": "turn_example",
+  "type": "exec.completed",
+  "result": {
+    "schemaVersion": 1,
+    "type": "exec.result",
+    "runId": "exec_turn_example",
+    "sessionId": "mvs_example",
+    "turnId": "turn_example",
+    "status": "succeeded",
+    "requestedModel": {
+      "providerId": "minimax",
+      "modelId": "MiniMax-M3.1-Flash",
+      "variant": "thinking",
+      "providerSource": "provider",
+      "providerKind": "minimax-managed"
+    },
+    "model": {
+      "providerId": "minimax",
+      "modelId": "MiniMax-M3.1-Flash",
+      "variant": "thinking",
+      "providerSource": "provider",
+      "providerKind": "minimax-managed"
+    },
+    "usage": {
+      "inputTokens": 29583,
+      "outputTokens": 25329,
+      "cacheReadTokens": 521728,
+      "totalTokens": 576640
+    },
+    "usageSource": "completed_responses",
+    "usageIncomplete": false,
+    "usageTotalIncludesCacheRead": true,
+    "durationMs": 285811
+  }
+}
+```
+
+### 归一化映射规则（严格遵循 `SPEC.md`）
+
+经 `mcode 0.9.2` 源码与多模型实测逐轮核对（并与会话 SQLite 账本逐 token 对账一致），`mcode` 内部在汇总 `exec.result.usage` 时满足恒等式：
+
+- `totalTokens == inputTokens + outputTokens + cacheReadTokens + cacheWriteTokens`（同时 `usageTotalIncludesCacheRead: true`）
+- **`inputTokens` 本身已排除 `cacheReadTokens` 与 `cacheWriteTokens`**，为纯非缓存输入
+- **`outputTokens` 已包含全部推理/思考 Token**（MiniMax 托管模型与 OpenAI Responses / Anthropic 适配器均将思考量计入 `outputTokens`）
+
+| PPM 字段 | 原始字段来源（`exec.completed.result.usage` / `exec.result.usage`） | 处理规则 |
+| --- | --- | --- |
+| `input` | `usage.inputTokens` | **已是非缓存输入，直接取值，切勿再减 `cacheReadTokens` 或 `cacheWriteTokens`** |
+| `cache_read` | `usage.cacheReadTokens` | 直接取值；若缺失但 `usageTotalIncludesCacheRead == true` 且 `inputTokens + outputTokens + cacheWriteTokens == totalTokens`，则可证实为 `0`，否则记 `null` |
+| `cache_write` | `usage.cacheWriteTokens` | 显式 `0` 记 `0`；对 MiniMax / DeepSeek / OpenAI / Gemini 等无独立缓存写费模型，字段缺省时记 `0`；若出现正值 `cacheWriteTokens > 0`，因 `mcode` 未区分 5 分钟与 1 小时缓存写 TTL，按 `SPEC.md` 保守原则默认置为 `null` 并在 `notes` 保留原始写量；Anthropic 或未知模型缺少该字段时记 `null` |
+| `output` | `usage.outputTokens` | **已包含 `reasoningTokens`，直接取值，切勿重复相加** |
+
+完整性与去重规则：
+
+1. **只取最终 `exec.completed.result`（或 `--output-format json` 的 `exec.result`）**：不要把 `turn.completed` 与 `exec.completed` 重复相加，也不要采信缺少末条 `exec.completed` 的截断流。
+2. **严查 `status`、`usageIncomplete` 与 `usageSource`**：一旦 `status != "succeeded"`（如超时 `timeout`）、`usageIncomplete == true` 或 `usageSource == "unavailable"`，`parse_usage.py` 会将四栏统一置为 `null`，避免把截断或估算账目冒充完整用量。
+3. **核查 `modelReplacement` 与 `advisor`**：若日志出现 `model.replaced` 事件、`result.modelReplacement` 或非空 `result.advisor`，说明发生了模型回退或副模型介入，不符合 `SPEC.md` 单次挑战固定单一模型的约束。
+
+### 使用 `parse_usage.py` 解析示例
+
+Linux / macOS（bash）：
+
+```bash
+python3 skills/ppm-submit/scripts/parse_usage.py --harness mcode "$RAW_LOG"
+```
+
+Windows（PowerShell）：
+
+```powershell
+python skills/ppm-submit/scripts/parse_usage.py --harness mcode $RawLog
+```
+
+## 注意事项与常见坑
+
+- **独立纯净 Profile 是 `setup: "clean"` 的硬条件**：复用日常主目录 `~/.minimax` 时，即便传入 `--config`，运行时仍会读取该目录的 `mcp.json`、个人 `skills/`、本地插件与历史 `<user_profile>` 记忆；必须使用独立的纯净 `--profile`（或 `MINIMAX_DATA_DIR`）并通过会话记录核实 0 外部 MCP、0 个人技能、0 个人记忆后才可标 `"setup": "clean"`，否则须如实标 `"setup": "custom"`。
+- **切勿混用 `beta.advisor: false` 与 `--advisor off`**：两者同时设置会在启动阶段触发配置冲突报错（exit 3）；保留 `advisor.enabled: false`、`defaultAdvisor.enabled: false` 与 `--advisor off` 即可。
+- **单调时钟计时**：`result.durationMs` 仅记录 Runtime 内部耗时，请仍以编排侧单调时钟起止差作为 `metadata.json` 中的 `duration_ms`；若运行超时（exit 6，`status: "timeout"`）但沙箱已产出合法 `pelican.html`，按 `SPEC.md` 将 `duration_ms` 与四项 `usage` 均填 `null` 提交进展览馆。
+- **事后红线审计**：`--output-format stream-json` 保留全部 `item.completed`（`item.type == "tool_call"`）记录，提交前应核查全程无 `mcp__*`、无 `skill` 生图/外挂调用、无越界读取外部仓库或既有 `submissions/`。
