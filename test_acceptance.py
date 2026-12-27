@@ -272,6 +272,7 @@ class AcceptanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 list(samples(Path(tmp)))
 
+    @patch.dict('ppm.CLIENT_PLANS', {'cli': {'example'}})
     def test_clean_vs_custom_setup_qualification(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -324,6 +325,7 @@ class AcceptanceTests(unittest.TestCase):
             self.assertEqual(out_custom['estimates'], [])
             self.assertEqual(len(out_custom['gallery']), 5)
 
+    @patch.dict('ppm.CLIENT_PLANS', {'cli': {'example'}})
     def test_gallery_cannot_raise_confidence(self):
         rows = [dict(s, qualified=True) for s in batch(5, 2)]
         plans = {'test': [dict(P, plan_id='example', plan_name='Example Plan')]}

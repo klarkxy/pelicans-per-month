@@ -229,10 +229,33 @@ def estimate(batch,plan,c,rates):
     return result
 
 
+# Exact submission harness IDs -> upstream subscription IDs. A model match
+# alone cannot establish that a client belongs to a particular subscription.
+_GOOGLE = {'google_ai_pro_us', 'google_ai_ultra_5x_us', 'google_ai_ultra_20x_us'}
+_CLAUDE = {'claude_pro', 'claude_max_5x', 'claude_max_20x', 'claude_team'}
+CLIENT_PLANS = {
+    'agy-cli': _GOOGLE,
+    'gemini-cli': _GOOGLE,
+    'devin-cli': {'devin_pro', 'devin_max'},
+    'factory-droid': {'droid_pro', 'droid_max'},
+    'codex-cli': {'chatgpt_plus', 'chatgpt_pro_10x', 'chatgpt_pro_20x'},
+    'claude-code': _CLAUDE,
+    'claude-app': _CLAUDE,
+    'kimi-code': {'kimi_allegretto_cn', 'kimi_moderato_cn', 'kimi_allegro_cn',
+                  'kimi_andante_cn', 'kimi_plus_cn', 'kimi_pro_cn', 'kimi_max_cn',
+                  'kimi_ultra_cn'},
+    'cursor-cli': {'cursor_pro', 'cursor_pro_plus', 'cursor_ultra', 'cursor_ultra_fast',
+                   'cursor_pro_composer_fast', 'cursor_pro_plus_composer_fast',
+                   'cursor_ultra_composer_fast'},
+    'grok-build': {'supergrok', 'supergrok_lite', 'supergrok_plus', 'supergrok_heavy'},
+    'opencode': {'opencode_go'},
+}
+
+
 def report(entries,root):
     c,plans,rates = upstream(root)
     groups = defaultdict(list)
-    result = dict(conventions=c['updatedAt'], ranked=[], estimates=[], gallery=[], skipped=[])
+    result = dict(conventions=c['updatedAt'], ranked=[], projections=[], estimates=[], gallery=[], skipped=[])
     result['works'] = []
     for s in entries:
         result['works'].append(s)
@@ -255,7 +278,9 @@ def report(entries,root):
                 extra = getattr(e, 'meta', {})
                 result['skipped'].append(dict(row, **extra, reason=str(e)))
                 continue
-            if row['ranked']:
+            if row['ranked'] and row['plan'] not in CLIENT_PLANS.get(key[1], ()):
+                result['projections'].append(dict(row, ranked=False, cross_client=True))
+            elif row['ranked']:
                 result['ranked'].append(row)
             elif 'ppm' in row:
                 result['estimates'].append(row)

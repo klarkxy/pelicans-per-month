@@ -7,7 +7,26 @@ export const shares = (r, budget) => Math.floor(budget / cents(r))
 function floorRatio([n, d], amount, unit) {
   return Number((BigInt(n) * BigInt(amount)) / (BigInt(d) * BigInt(unit)))
 }
-export const quota = (r, count = 1) => floorRatio(r.ppm_ratio, count, 1)
+export function quota(r, count = 1) {
+  if (Number.isInteger(count)) return floorRatio(r.ppm_ratio, count, 1)
+  // Manual quantities >= 1 are decimal; never round projected output per copy.
+  const [whole, fraction] = String(count).split('.')
+  return floorRatio(
+    r.ppm_ratio,
+    whole + fraction,
+    10n ** BigInt(fraction.length),
+  )
+}
+
+export function budgetCount(r, budget, mode) {
+  return mode === 'equal' ? budget / cents(r) : shares(r, budget)
+}
+
+// Keep original indices so controls edit the right configuration even when
+// unaffordable rows are temporarily omitted.
+export function visibleIndices(rows) {
+  return rows.flatMap((r, i) => (r.count >= 1 ? [i] : []))
+}
 export const equivalent = (r, budget) =>
   floorRatio(r.ppm_ratio, budget, cents(r))
 export const production = (r, minutes) => floorRatio(r.speed_ratio, minutes, 60)
@@ -63,33 +82,45 @@ export function sampleIndex(rows) {
     if (!row) continue
     for (const id of row.samples) {
       if (!index.has(id)) index.set(id, new Set())
-      index.get(id).add(row.plan_name)
+      index
+        .get(id)
+        .add(row.cross_client ? '来源客户端 · ' + row.group[1] : row.plan_name)
     }
   }
   return index
 }
 
 // Disjoint input categories. Pool token counts before computing shares.
-export function usageProfile(samples){
- const fields=['input','cache_read','cache_write','output']
- const counts=fields.map(k=>{
-   if(!samples.length||samples.some(s=>!Number.isFinite(s.usage[k])))return null
-   return samples.reduce((sum,s)=>sum+s.usage[k],0)
- })
- const inputs=counts.slice(0,3)
- const totalInput=inputs.includes(null)?0:inputs.reduce((a,b)=>a+b,0)
- const total=counts.includes(null)?0:totalInput+counts[3]
- return {
-   hit:totalInput?counts[1]/totalInput:null,
-   mix:total?counts.map(n=>n/total):null,
- }
+export function usageProfile(samples) {
+  const fields = ['input', 'cache_read', 'cache_write', 'output']
+  const counts = fields.map((k) => {
+    if (!samples.length || samples.some((s) => !Number.isFinite(s.usage[k])))
+      return null
+    return samples.reduce((sum, s) => sum + s.usage[k], 0)
+  })
+  const inputs = counts.slice(0, 3)
+  const totalInput = inputs.includes(null)
+    ? 0
+    : inputs.reduce((a, b) => a + b, 0)
+  const total = counts.includes(null) ? 0 : totalInput + counts[3]
+  return {
+    hit: totalInput ? counts[1] / totalInput : null,
+    mix: total ? counts.map((n) => n / total) : null,
+  }
 }
 
 // Explanatory scenario only. The published PPM still uses median cost per work.
-export function quotaProjection(row,mix){
- if(!mix||!row.standard_mix)return null
- const cost=shares=>shares.reduce((sum,v,i)=>sum+v*row.weights[i],0)
- const factor=cost(row.standard_mix)/cost(mix)
- if(!Number.isFinite(factor)||factor<=0)return null
- return {factor,tokens:row.monthly_tokens*factor}
+export function quotaProjection(row, mix) {
+  if (!mix || !row.standard_mix) return null
+  const cost = (shares) =>
+    shares.reduce((sum, v, i) => sum + v * row.weights[i], 0)
+  const factor = cost(row.standard_mix) / cost(mix)
+  if (!Number.isFinite(factor) || factor <= 0) return null
+  return { factor, tokens: row.monthly_tokens * factor }
+}
+
+// Only a live user action in the matrix may enable projections. Configs and
+// saved links are inputs for row selection, never for this permission.
+export function comparisonData(ranked, projections, enabled = false) {
+  return enabled === true ? [...ranked, ...projections] : ranked
 }
