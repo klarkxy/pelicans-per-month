@@ -14,14 +14,15 @@
 
 复用 `SKILL.md` 第 1 步在仓库外部创建的唯一临时根目录 `$RUN_DIR` / `$RunDir`（其下 `sandbox/` 已仅放入 `prompt.txt`、`TASK.md`、`acceptance.py`、`ppm.py`），并确保在**登录、核查与执行前统一确定同一个专用纯净配置目录**（两种隔离方式二选一，不可混用）：
 
-- **方式 A（推荐，独立 `--profile`）**：选用专用名称（如 `ppm-clean`，目录固定为 `~/.minimax-ppm-clean`，禁止沿用 `default`），确认其下无个人 `mcp.json`、无 `skills/`、无本地插件、无 `AGENTS.md`、无历史记忆，并完成一次独立登录：
+- **方式 A（推荐，独立 `--profile`）**：选用专用名称（如 `ppm-clean`，目录固定为 `~/.minimax-ppm-clean`，禁止沿用 `default`），确认其下无个人 `mcp.json`、无 `skills/`、无本地插件、无 `AGENTS.md`、无历史记忆，并在清除已继承的目录选择环境变量后完成一次独立登录：
   ```sh
-  # 国际端套餐一次性登录纯净 profile（国内端改用 --region cn）
-  mcode login --region global --profile ppm-clean
+  # Linux / macOS：清除继承的目录变量后再对专用 profile 登录（国内端改用 --region cn）
+  env -u MINIMAX_PROFILE -u MINIMAX_DATA_DIR -u MAVIS_DATA_DIR \
+    mcode login --region global --profile ppm-clean
   ```
-- **方式 B（独立 `MINIMAX_DATA_DIR`）**：显式准备一个空目录 `<clean_data_dir>`，先以 `MINIMAX_DATA_DIR="<clean_data_dir>" mcode login --region global` 完成登录，随后把该绝对路径作为唯一数据目录传给配置生成与 `mcode exec`（此时不要再传 `--profile`）。
+- **方式 B（独立 `MINIMAX_DATA_DIR`）**：显式准备一个空目录 `<clean_data_dir>`，先清除 `MINIMAX_PROFILE` / `MAVIS_DATA_DIR` 并仅以 `MINIMAX_DATA_DIR="<clean_data_dir>" mcode login --region global` 完成登录，随后把该绝对路径作为唯一数据目录传给配置生成与 `mcode exec`（此时不要再传 `--profile`）。
 
-在 `$RUN_DIR/config/mcode-clean.yaml` 中写入纯净运行时配置（并从**同一已确认纯净目录**的 `config.yaml` 追加非涉密的官方 `provider:` 区块，确保如 `minimax/DeepSeek-Flash` 等远端同步模型正常解析）：
+在 `$RUN_DIR/config/mcode-clean.yaml` 中写入纯净运行时配置（并从**同一已确认纯净目录**的 `config.yaml` 仅提取官方 `provider.minimax` 目录区块；该临时配置文件位于仓库外 `$RUN_DIR/config/`，严禁提交或外传）：
 
 ```yaml
 logLevel: info
@@ -220,9 +221,9 @@ beta:
   compactionModel: false
 EOF
 
-# 从同一已确认纯净目录的 config.yaml 追加非涉密的官方 provider: 目录（纯标准库，确保 DeepSeek-Flash 等托管模型可解析）
+# 仅从同一已确认纯净目录的 config.yaml 提取官方 provider.minimax 区块（纯标准库，遇到其他提供方或非预期结构即停止）
 python3 - "$RESOLVED_DATA_DIR" "$CLEAN_CFG" "$REQUIRE_PROVIDER_BLOCK" <<'PY' || exit 1
-import pathlib, sys
+import pathlib, re, sys
 data_dir, cfg_out, require_flag = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]), sys.argv[3] != "0"
 src = data_dir / "config.yaml"
 if not src.is_file():
@@ -230,21 +231,32 @@ if not src.is_file():
         raise SystemExit(f"未找到纯净目录配置文件 {src}，请先完成该目录登录与模型目录同步（或显式设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
     raise SystemExit(0)
 lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
-block, capture = [], False
+block, capture, sub_providers = [], False, []
 for ln in lines:
-    if ln.startswith("provider:"):
-        capture = True
-        block.append(ln)
-    elif capture:
-        if ln and not ln[0].isspace() and not ln.startswith("#"):
+    if not capture:
+        if re.match(r"^provider:\s*(?:#.*)?$", ln):
+            capture = True
+            block.append("provider:\n")
+        elif ln.startswith("provider:"):
+            raise SystemExit(f"{src} 的 provider: 使用了非预期行内结构，请人工核查后再运行")
+    else:
+        if ln.strip() == "":
+            block.append(ln)
+            continue
+        if not ln[0].isspace():
             break
+        m = re.match(r"^  ([A-Za-z0-9_.-]+):(?:\s*(?:#.*)?$|\s+.+$)", ln)
+        if m:
+            sub_providers.append(m.group(1))
         block.append(ln)
-if not block:
+if not block or sub_providers != ["minimax"]:
+    if sub_providers and sub_providers != ["minimax"]:
+        raise SystemExit(f"{src} 的 provider: 包含非官方提供方 ({sub_providers})，请人工核查纯净目录后再运行")
     if require_flag:
-        raise SystemExit(f"{src} 中未提取到 provider: 目录区块，请先同步托管模型目录（或显式设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+        raise SystemExit(f"{src} 中未提取到官方 provider.minimax 区块，请先同步托管模型目录（或显式设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
     raise SystemExit(0)
 with cfg_out.open("a", encoding="utf-8") as fh:
-    fh.write("\n" + "".join(block))
+    fh.write("\n" + "".join(block).rstrip() + "\n")
 PY
 
 (
@@ -388,20 +400,22 @@ beta:
   compactionModel: false
 '@ | Set-Content -LiteralPath $CleanCfg -Encoding utf8 -ErrorAction Stop
 
-# 通过 Python 标准库追加官方 provider: 目录，并以原始 UTF-8 字节直连标准输入启动 mcode exec（兼容 PowerShell 5.1/7）
-@'
-import os, pathlib, shutil, subprocess, sys
+# 将运行脚本以无 BOM UTF-8 写入仓库外临时目录后执行（避免 PowerShell 5.1 默认 ASCII 管道乱码与空位置参数丢失）
+$RunnerPy = Join-Path $CfgDir "run_mcode.py"
+$RunnerCode = @'
+import os, pathlib, re, shutil, subprocess, sys
 
-data_dir, cfg_out, require_flag, sandbox, raw_log, diag_dir, profile, region = (
-    pathlib.Path(sys.argv[1]),
-    pathlib.Path(sys.argv[2]),
-    sys.argv[3] != "0",
-    pathlib.Path(sys.argv[4]),
-    pathlib.Path(sys.argv[5]),
-    pathlib.Path(sys.argv[6]),
-    sys.argv[7],
-    sys.argv[8],
-)
+data_dir = pathlib.Path(sys.argv[1])
+cfg_out = pathlib.Path(sys.argv[2])
+require_flag = sys.argv[3] != "0"
+sandbox = pathlib.Path(sys.argv[4])
+raw_log = pathlib.Path(sys.argv[5])
+diag_dir = pathlib.Path(sys.argv[6])
+profile_arg = sys.argv[7]
+region = sys.argv[8]
+if not profile_arg.startswith("--profile="):
+    raise SystemExit(f"参数格式错误: {profile_arg!r}")
+profile = profile_arg.split("=", 1)[1]
 
 src = data_dir / "config.yaml"
 if not src.is_file():
@@ -409,29 +423,40 @@ if not src.is_file():
         raise SystemExit(f"未找到纯净目录配置文件 {src}，请先完成该目录登录与模型目录同步（或设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
 else:
     lines = src.read_text(encoding="utf-8").splitlines(keepends=True)
-    block, capture = [], False
+    block, capture, sub_providers = [], False, []
     for ln in lines:
-        if ln.startswith("provider:"):
-            capture = True
-            block.append(ln)
-        elif capture:
-            if ln and not ln[0].isspace() and not ln.startswith("#"):
+        if not capture:
+            if re.match(r"^provider:\s*(?:#.*)?$", ln):
+                capture = True
+                block.append("provider:\n")
+            elif ln.startswith("provider:"):
+                raise SystemExit(f"{src} 的 provider: 使用了非预期行内结构，请人工核查后再运行")
+        else:
+            if ln.strip() == "":
+                block.append(ln)
+                continue
+            if not ln[0].isspace():
                 break
+            m = re.match(r"^  ([A-Za-z0-9_.-]+):(?:\s*(?:#.*)?$|\s+.+$)", ln)
+            if m:
+                sub_providers.append(m.group(1))
             block.append(ln)
-    if not block:
+    if sub_providers and sub_providers != ["minimax"]:
+        raise SystemExit(f"{src} 的 provider: 包含非官方提供方 ({sub_providers})，请人工核查纯净目录后再运行")
+    if not block or sub_providers != ["minimax"]:
         if require_flag:
-            raise SystemExit(f"{src} 中未提取到 provider: 目录区块，请先同步托管模型目录（或设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
+            raise SystemExit(f"{src} 中未提取到官方 provider.minimax 区块，请先同步托管模型目录（或设 MCODE_REQUIRE_PROVIDER_BLOCK=0 跳过）")
     else:
         with cfg_out.open("a", encoding="utf-8") as fh:
-            fh.write("\n" + "".join(block))
+            fh.write("\n" + "".join(block).rstrip() + "\n")
 
-mcode_cmd = shutil.which("mcode.cmd") or shutil.which("mcode")
+mcode_cmd = shutil.which("mcode")
 if not mcode_cmd:
     raise SystemExit("未在 PATH 中找到 mcode")
 
 cmd = [mcode_cmd, "exec"]
 env = os.environ.copy()
-for k in ("OLDPWD", "MINIMAX_PROFILE", "MINIMAX_DATA_DIR", "MAVIS_DATA_DIR"):
+for k in ("PWD", "OLDPWD", "MINIMAX_PROFILE", "MINIMAX_DATA_DIR", "MAVIS_DATA_DIR"):
     env.pop(k, None)
 if profile:
     cmd += ["--profile", profile]
@@ -458,7 +483,9 @@ cmd += [
 with open(sandbox / "prompt.txt", "rb") as fin, open(raw_log, "wb") as fout:
     proc = subprocess.run(cmd, cwd=str(sandbox), stdin=fin, stdout=fout, env=env)
 raise SystemExit(proc.returncode)
-'@ | python - $ResolvedDataDir $CleanCfg $RequireProv $Sandbox $RawLog $DiagDir $McodeProfile $Region
+'@
+[System.IO.File]::WriteAllText($RunnerPy, $RunnerCode, [System.Text.UTF8Encoding]::new($false))
+python $RunnerPy $ResolvedDataDir $CleanCfg $RequireProv $Sandbox $RawLog $DiagDir ("--profile=" + $McodeProfile) $Region
 $McodeExit = $LASTEXITCODE
 if ($McodeExit -eq 6) {
   Write-Warning "mcode exec 超时退出 (exit=6)；已保留日志与沙箱产物，若 pelican.html 合法可按 SPEC.md 填 null 耗时与用量进展览馆"
@@ -542,7 +569,7 @@ if ($McodeExit -eq 6) {
 
 1. **只取最终 `exec.completed.result`（或 `--output-format json` 的 `exec.result`）**：不要把 `turn.completed` 与 `exec.completed` 重复相加，也不要采信缺少末条 `exec.completed` 的截断流或混合格式日志。
 2. **严查 `status`、`usageIncomplete` 与 `usageSource`**：仅当 `status == "succeeded"`、`usageIncomplete != true` 且 `usageSource != "unavailable"` 时保留计量；其余状态（如超时 `timeout`、缺项或状态缺失）四栏统一置为 `null`。
-3. **核查 `modelReplacement` 与 `advisor`**：若日志出现 `model.replaced` 事件、`result.modelReplacement` 或非空 `result.advisor`（含活动计数或调用明细），说明发生了模型回退或副模型介入，不符合 `SPEC.md` 单次挑战固定单一模型的约束。
+3. **核查 `modelReplacement` 与 `advisor`**：若日志出现 `model.replaced` 事件、`result.modelReplacement`，或 `result.advisor` 存在实际副模型活动证据（如正 `stepCount`/`toolCallCount`、非空 `calls`/`reviews` 或其他激活状态字段），说明发生了模型回退或副模型介入，不符合 `SPEC.md` 单次挑战固定单一模型的约束；仅包含显式关闭标记或零活动计数（如 `enabled: false`、`mode: "off"`、`stepCount: 0`）的对象不构成违规。
 
 ### 使用 `parse_usage.py` 解析示例
 

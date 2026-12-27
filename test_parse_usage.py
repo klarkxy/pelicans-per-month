@@ -1718,6 +1718,123 @@ class ParseUsageTests(unittest.TestCase):
             self.assertIsNone(out_bad["usage"]["input"])
             self.assertTrue(any("矛盾" in n for n in out_bad["notes"]))
 
+    def test_mcode_p2_hardening_edges(self):
+        # 1. Non-string event type raises ValueError (never TypeError)
+        with self.assertRaises(ValueError):
+            parse_usage.parse_log("mcode", json.dumps({"type": ["exec.result"]}))
+
+        # 2. Concatenated runs without runId (exec.completed followed by exec.started) rejected
+        concat_no_rid = "\n".join([
+            json.dumps({"type": "exec.started"}),
+            json.dumps({
+                "type": "exec.completed",
+                "result": {
+                    "type": "exec.result",
+                    "status": "succeeded",
+                    "model": "minimax/MiniMax-M4",
+                    "usage": {"inputTokens": 10, "outputTokens": 5, "cacheReadTokens": 0, "totalTokens": 15},
+                },
+            }),
+            json.dumps({"type": "exec.started"}),
+            json.dumps({
+                "type": "exec.completed",
+                "result": {
+                    "type": "exec.result",
+                    "status": "succeeded",
+                    "model": "minimax/MiniMax-M4",
+                    "usage": {"inputTokens": 20, "outputTokens": 5, "cacheReadTokens": 0, "totalTokens": 25},
+                },
+            }),
+        ])
+        with self.assertRaises(ValueError):
+            parse_usage.parse_log("mcode", concat_no_rid)
+
+        # 3. Duplicate terminal summaries preserve earlier advisor/modelReplacement audit warnings
+        dup_audit = "\n".join([
+            json.dumps({
+                "type": "exec.completed",
+                "runId": "r1",
+                "result": {
+                    "type": "exec.result",
+                    "status": "succeeded",
+                    "model": "minimax/MiniMax-M4",
+                    "modelReplacement": {"reason": "fallback"},
+                    "advisor": {"stepCount": 1},
+                    "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                    "usageIncomplete": False,
+                    "usageTotalIncludesCacheRead": True,
+                },
+            }),
+            json.dumps({
+                "type": "exec.completed",
+                "runId": "r1",
+                "result": {
+                    "type": "exec.result",
+                    "status": "succeeded",
+                    "model": "minimax/MiniMax-M4",
+                    "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                    "usageIncomplete": False,
+                    "usageTotalIncludesCacheRead": True,
+                },
+            }),
+        ])
+        out_dup = parse_usage.parse_log("mcode", dup_audit)
+        self.assertTrue(any("modelReplacement" in n for n in out_dup["notes"]))
+        self.assertTrue(any("Advisor" in n for n in out_dup["notes"]))
+
+        # 4. Non-boolean usageIncomplete -> all 4 null
+        for bad_inc in ("true", 1, "false"):
+            rec = json.dumps({
+                "type": "exec.result",
+                "status": "succeeded",
+                "model": "minimax/MiniMax-M4",
+                "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": 150},
+                "usageIncomplete": bad_inc,
+                "usageTotalIncludesCacheRead": True,
+            })
+            out_inc = parse_usage.parse_log("mcode", rec)
+            self.assertEqual(out_inc["usage"], {"input": None, "cache_read": None, "cache_write": None, "output": None})
+
+        # 5. Negative totalTokens -> input null (not silently skipped)
+        neg_tot = json.dumps({
+            "type": "exec.result",
+            "status": "succeeded",
+            "model": "minimax/MiniMax-M4",
+            "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 0, "totalTokens": -1},
+            "usageIncomplete": False,
+            "usageTotalIncludesCacheRead": True,
+        })
+        out_neg = parse_usage.parse_log("mcode", neg_tot)
+        self.assertIsNone(out_neg["usage"]["input"])
+
+        # 6. Reasoning > output must NOT allow cache_read=0 inference from totalTokens
+        reas_gt = json.dumps({
+            "type": "exec.result",
+            "status": "succeeded",
+            "model": "minimax/MiniMax-M4",
+            "usage": {"inputTokens": 100, "outputTokens": 50, "reasoningTokens": 80, "totalTokens": 150},
+            "usageIncomplete": False,
+            "usageTotalIncludesCacheRead": True,
+        })
+        out_r = parse_usage.parse_log("mcode", reas_gt)
+        self.assertIsNone(out_r["usage"]["output"])
+        self.assertIsNone(out_r["usage"]["cache_read"])
+        self.assertIsNone(out_r["usage"]["input"])
+
+        # 7. Partial-field lower bound exceeds totalTokens (missing cache_write on Anthropic) -> input null
+        lb_exceed = json.dumps({
+            "type": "exec.result",
+            "status": "succeeded",
+            "model": "anthropic/claude-opus-5.5",
+            "usage": {"inputTokens": 100, "outputTokens": 50, "cacheReadTokens": 80, "totalTokens": 200},
+            "usageIncomplete": False,
+            "usageTotalIncludesCacheRead": True,
+        })
+        out_lb = parse_usage.parse_log("mcode", lb_exceed)
+        self.assertIsNone(out_lb["usage"]["input"])
+        self.assertIsNone(out_lb["usage"]["cache_write"])
+        self.assertTrue(any("矛盾" in n for n in out_lb["notes"]))
+
     def test_kimi_24_turn_usage_records_and_nested_step_end(self):
         lines = [
             json.dumps({
