@@ -964,3 +964,19 @@ select {
     padding: 12px;
   }
 }
+.cross-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  margin-top: 14px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#app .projection {
+  color: #883813;
+  background: #ffebd4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}

@@ -82,7 +82,9 @@ export function sampleIndex(rows) {
     if (!row) continue
     for (const id of row.samples) {
       if (!index.has(id)) index.set(id, new Set())
-      index.get(id).add(row.plan_name)
+      index
+        .get(id)
+        .add(row.cross_client ? '来源客户端 · ' + row.group[1] : row.plan_name)
     }
   }
   return index
@@ -115,4 +117,10 @@ export function quotaProjection(row, mix) {
   const factor = cost(row.standard_mix) / cost(mix)
   if (!Number.isFinite(factor) || factor <= 0) return null
   return { factor, tokens: row.monthly_tokens * factor }
+}
+
+// Only a live user action in the matrix may enable projections. Configs and
+// saved links are inputs for row selection, never for this permission.
+export function comparisonData(ranked, projections, enabled = false) {
+  return enabled === true ? [...ranked, ...projections] : ranked
 }

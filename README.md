@@ -57,7 +57,7 @@
 | **per_usd** | 每花 1 美元月费对应的理论鹈鹕只数 |
 | **PPH** | 单会话连续作画、不计限流时，每小时约能画几只 |
 
-榜单按「模型 × 客户端 × 思考强度」聚合：同一模型组会映射到上游所有提供该模型的订阅套餐作理论估算，**不代表该客户端官方支持或被允许用于全部套餐**；共享额度的套餐各自独立估算，不能相加。月费、额度、置信度、负载与计价权重来自 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing)，PPM 独立维护样本与换算方法。
+榜单按「模型 × 客户端 × 思考强度」聚合：只在同客户端支持相同模型的套餐之间换算。自由比较可手动开启「跨客户端估算」，用来源客户端的实际消耗推算其他套餐的理论产量。开关默认关闭，分享链接与本地配置不会自动开启它；共享额度的套餐各自独立估算，不能相加。月费、额度、置信度、负载与计价权重来自 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing)，PPM 独立维护样本与换算方法。
 
 <details>
 <summary><strong>🕒 每日更新与安全展出说明</strong></summary>
@@ -71,10 +71,11 @@
 <details>
 <summary><strong>🧾 report.json 字段与置信度细节</strong></summary>
 
-线上页面顶部与 [PPM 发布工作流](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml) 的 `ppm-report` 产物均提供完整 `report.json`（含五个顶层列表）：
+线上页面顶部与 [PPM 发布工作流](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml) 的 `ppm-report` 产物均提供完整 `report.json`（含六个顶层列表）：
 
 - `works`：收录的全部作品及 14 项逐项验收结果与原因。
-- `ranked`：所有可换算组合的正式榜条目，按样本/作者数与离散度如实标注置信度（`high`：≥10 份样本且 ≥3 位作者；`medium`：≥5 份样本且 ≥2 位作者；`low`：≥1 份样本且 ≥1 位作者；`n ≥ 3` 且 `Q3 − Q1 > 50% × M` 时降一级，最低保留 `low` 档不移出榜单）。
+- `ranked`：同客户端可换算组合的正式榜条目，按样本/作者数与离散度如实标注置信度（`high`：≥10 份样本且 ≥3 位作者；`medium`：≥5 份样本且 ≥2 位作者；`low`：≥1 份样本且 ≥1 位作者；`n ≥ 3` 且 `Q3 − Q1 > 50% × M` 时降一级，最低保留 `low` 档不移出榜单）。
+- `projections`：仅供自由比较手动启用的跨客户端估算，含来源客户端和样本，不进正式榜。
 - `estimates`：保留为空列表以保持数据结构向后兼容。
 - `gallery`：仅存作品 ID 字符串（验收未全过、计量不完整或非纯净环境 `setup: custom` 的作品）。
 - `skipped`：无法换算（缺订阅套餐、缺分项价、非等比分档、无限额、带促销期限、无月费或可用样本均含无价缓存写等）而未出数的套餐组合及原因。

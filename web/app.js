@@ -96,7 +96,7 @@ function carousel(works, open) {
   show()
 }
 function start(data) {
-  const { works, ranked } = data
+  const { works, ranked, projections = [] } = data
   const fallback = $('fallback')
   const cards = [...fallback.querySelectorAll('.entry')]
   const byId = new Map(
@@ -172,6 +172,7 @@ function start(data) {
     drawer(
       r.plan_name,
       `<p>${esc(r.group.join(' · '))}</p>
+   ${r.cross_client ? '<p class="projection">跨客户端估算 · 样本来自 ' + esc(r.group[1]) + '，未在目标套餐上实测。</p>' : ''}
    <h1>${fmt(r.ppm)} <small>只/月 · 单份</small></h1>
    <button class="btn primary" id="groupGallery">${icon('images')} 查看这组作品（${samples.length}）</button>
    <p>$${r.usd} / 月　·　${r.per_usd} 只/美元　·　${r.pph} 只/小时</p>
@@ -277,7 +278,7 @@ function start(data) {
       chart?.resize()
     }
     if (tab === 'compare' && (!table || transfer || config)) {
-      matrix(ranked, links, transfer, config)
+      matrix(ranked, links, transfer, config, projections)
       transfer = null
       table = true
     }

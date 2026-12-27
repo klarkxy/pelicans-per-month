@@ -68,3 +68,30 @@ test('budget cutoff includes exactly one, keeps decimals and restores hidden row
   assert.equal(quota(r, 2.5), 251)
   assert.equal(quota({ ...r, ppm_ratio: ['100', '1'] }, 1.15), 115)
 })
+
+import { comparisonData } from './model.js'
+test('cross-client estimates require explicit opt-in and never credit target plans in the gallery', () => {
+  const native = {
+    plan: 'google_ai_pro_us',
+    plan_name: 'Google AI Pro',
+    group: ['neon', 'agy-cli', 'high'],
+    samples: ['one'],
+  }
+  const cross = {
+    ...native,
+    plan: 'devin_pro',
+    plan_name: 'Devin Pro',
+    cross_client: true,
+  }
+  const ranked = [native]
+  assert.deepEqual(comparisonData(ranked, [cross]), [native])
+  assert.deepEqual(comparisonData(ranked, [cross], { enabled: true }), [native])
+  const matrix = comparisonData(ranked, [cross], true)
+  assert.equal(findRow(matrix, 'devin_pro', native.group), cross)
+  assert.equal(findRow(ranked, 'devin_pro', native.group), undefined)
+  assert.deepEqual(
+    [...sampleIndex(matrix).get('one')],
+    ['Google AI Pro', '来源客户端 · agy-cli'],
+  )
+  assert.deepEqual(comparisonData([], [cross], false), [])
+})
