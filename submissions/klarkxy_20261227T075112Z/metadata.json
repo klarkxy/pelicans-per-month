@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gpt-6.2-sol",
+  "harness": "codex-cli",
+  "version": "0.179.0",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 333239,
+  "usage": {
+    "input": 39024,
+    "cache_read": 511118,
+    "cache_write": 0,
+    "output": 14011
+  }
+}
