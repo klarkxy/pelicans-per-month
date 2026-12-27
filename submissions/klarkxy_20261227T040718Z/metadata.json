@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "kimi-k3.2-flash",
+  "harness": "kimi-code",
+  "version": "2.4.1",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 209831,
+  "usage": {
+    "input": 42772,
+    "cache_read": 707072,
+    "cache_write": 0,
+    "output": 27037
+  }
+}
