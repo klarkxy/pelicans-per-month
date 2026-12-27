@@ -36,6 +36,7 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
 | GitHub Copilot CLI | `copilot-cli` | 条件 `clean`（独立 `COPILOT_HOME` + `ignoredSkillsLocations`，复用 `~/.copilot` 标 `custom`） | `--output-format=json` / `events.jsonl` | 支持 | [copilot.md](references/copilot.md) |
 | Goose CLI | `goose-cli` | 原生 `clean`（绝对路径 `GOOSE_PATH_ROOT` + `--with-builtin developer`） | `goose run --output-format json` / `stream-json` | 支持 | [goose.md](references/goose.md) |
 | Kimi Code CLI | `kimi-code` | 条件 `clean`（独立 `KIMI_CODE_HOME` + `--skills-dir <空目录>`，且确认无 `~/.agents/AGENTS.md`） | 会话 `agents/main/wire.jsonl` | 支持 | [kimi.md](references/kimi.md) |
+| MiniMax Code CLI | `mcode` | 条件 `clean`（独立纯净 `--profile <name>` + `--config` + `--advisor off` + `--no-ptc`；复用日常 `~/.minimax` 标 `custom`） | `mcode exec --output-format stream-json` / `json` | 支持 | [mcode.md](references/mcode.md) |
 | Cursor / Grok Build CLI | `cursor-cli` | 条件 `clean`（独立 `GROK_HOME` 或 `grok inspect --json` 核查，否则 `custom`） | `--output-format json` | 手工核对 / `null` 进馆 | [cursor.md](references/cursor.md) |
 | Aider | `aider` | 原生 `clean`（API Key 模式，无 MCP/skills/插件） | 文本日志（缺精确缓存拆分） | 手工核对 / `null` 进馆 | [aider.md](references/aider.md) |
 
@@ -113,8 +114,8 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
 
 1. **先核查两条公平红线（一票否决）**：
    - 按日志类型区分可审计范围，确认全程无外部 LLM/VLM/生图模型代打、无本题专用外挂/模板、无偷看既有投稿、无篡改测试、也未挑拣多次独立尝试中的最优结果：
-     - **流式/轨迹导出格式**（`stream-json`、`codex exec --json`、`opencode run --format json` / `export`、`devin --export`、`amp -x --stream-json`、`copilot --output-format=json`、`kimi wire.jsonl`）：保留逐轮工具调用事件，考官应直接核查日志中是否出现外部模型/生图调用或越界路径访问。
-     - **仅终态汇总格式**（`claude --output-format json`、`gemini -o json`、`agy --output-format json`、`droid exec -o json`、`qwen --output-format json`、`goose run --output-format json`）：**仅含最终回复与累计用量，不包含逐次工具调用轨迹**，因此合规性主要依靠第 1～3 步的事前纯净隔离与事后沙箱文件完整性核查；若需要完整工具调用审计（尤其是保留了外部工具的 `setup: "custom"` 运行），优先选用对应 CLI 的流式/轨迹导出格式（注意 `gemini` 与 `qwen` 核算用量时仍必须用 `-o json` 获取 `thoughts`）。
+     - **流式/轨迹导出格式**（`stream-json`、`codex exec --json`、`opencode run --format json` / `export`、`devin --export`、`amp -x --stream-json`、`copilot --output-format=json`、`kimi wire.jsonl`、`mcode exec --output-format stream-json`）：保留逐轮工具调用事件，考官应直接核查日志中是否出现外部模型/生图调用或越界路径访问。
+     - **仅终态汇总格式**（`claude --output-format json`、`gemini -o json`、`agy --output-format json`、`droid exec -o json`、`qwen --output-format json`、`goose run --output-format json`、`mcode exec --output-format json`）：**仅含最终回复与累计用量，不包含逐次工具调用轨迹**，因此合规性主要依靠第 1～3 步的事前纯净隔离与事后沙箱文件完整性核查；若需要完整工具调用审计（尤其是保留了外部工具的 `setup: "custom"` 运行），优先选用对应 CLI 的流式/轨迹导出格式（注意 `gemini` 与 `qwen` 核算用量时仍必须用 `-o json` 获取 `thoughts`）。
    - **一旦触碰任一红线，必须立即中止并作废本次运行，绝不允许改标 `"setup": "custom"` 蒙混投稿！**
 2. **按支持清单分流解析 Usage**：
    - **在 `parse_usage.py --list`（及上方清单）支持范围内的 CLI**：调用内置解析脚本归一化四栏 Token：

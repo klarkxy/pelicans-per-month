@@ -2046,6 +2046,325 @@ def _parse_kimi(
     )
 
 
+def _mcode_model_name(model_obj: Any) -> str | None:
+    if isinstance(model_obj, str) and model_obj.strip():
+        return model_obj.strip()
+    if isinstance(model_obj, dict):
+        pid = model_obj.get("providerId")
+        mid = model_obj.get("modelId")
+        pid_s = pid.strip() if isinstance(pid, str) and pid.strip() else ""
+        mid_s = mid.strip() if isinstance(mid, str) and mid.strip() else ""
+        if pid_s and mid_s:
+            return f"{pid_s}/{mid_s}"
+        if mid_s:
+            return mid_s
+    return None
+
+
+def _parse_mcode(
+    top: Any, records: list[dict[str, Any]], model_hint: str | None
+) -> dict[str, Any]:
+    notes: list[str] = []
+
+    # Validate event type field types before set membership checks
+    for idx, r in enumerate(records):
+        ev_type = r.get("type")
+        if ev_type is not None and not isinstance(ev_type, str):
+            raise ValueError(
+                f"mcode 日志第 {idx + 1} 条记录的 type 字段非字符串 ({type(ev_type).__name__})"
+            )
+
+    # Reject logs concatenating multiple distinct mcode exec runs (runId or exec.completed -> exec.started)
+    run_ids: set[str] = set()
+    seen_completed = False
+    for r in records:
+        ev_type = r.get("type")
+        if ev_type == "exec.completed":
+            seen_completed = True
+        elif seen_completed and ev_type == "exec.started":
+            raise ValueError(
+                "检测到 mcode 日志包含多段独立执行（exec.completed 后再次出现 exec.started），"
+                "请仅传入单次独立会话的日志"
+            )
+        rid = r.get("runId")
+        if isinstance(rid, str) and rid.strip():
+            run_ids.add(rid.strip())
+        res_inner = r.get("result")
+        if isinstance(res_inner, dict):
+            rid2 = res_inner.get("runId")
+            if isinstance(rid2, str) and rid2.strip():
+                run_ids.add(rid2.strip())
+    if len(run_ids) > 1:
+        raise ValueError(
+            f"mcode 日志包含多个不同 runId ({', '.join(sorted(run_ids))})，请仅传入单次独立会话的日志"
+        )
+
+    stream_event_types = {
+        "exec.started",
+        "session.started",
+        "session.resumed",
+        "turn.started",
+        "item.started",
+        "item.updated",
+        "item.completed",
+        "turn.completed",
+        "turn.failed",
+        "model.replaced",
+        "exec.completed",
+    }
+    has_stream_events = any(r.get("type") in stream_event_types for r in records)
+    direct_result_indices = [idx for idx, r in enumerate(records) if r.get("type") == "exec.result"]
+
+    res: dict[str, Any] | None = None
+    all_results: list[dict[str, Any]] = []
+    if isinstance(top, dict) and top.get("type") == "exec.result":
+        res = top
+        all_results = [top]
+    elif has_stream_events:
+        if direct_result_indices:
+            raise ValueError(
+                "检测到 mcode 日志混入了独立 exec.result 与 stream-json 流式事件，请仅传入单一格式日志"
+            )
+        completed_indices = [idx for idx, r in enumerate(records) if r.get("type") == "exec.completed"]
+        if not completed_indices:
+            raise ValueError("未找到 mcode exec.completed 结束事件（请勿仅提供中途流式片段）")
+        last_idx = completed_indices[-1]
+        if len(completed_indices) > 1:
+            notes.append(f"日志包含 {len(completed_indices)} 条 exec.completed 事件，已仅取最后一条汇总。")
+        trailing_types = {
+            r.get("type")
+            for r in records[last_idx + 1 :]
+            if r.get("type") in stream_event_types or r.get("type") == "exec.result"
+        }
+        if trailing_types:
+            raise ValueError(
+                "检测到 mcode stream-json 末条 exec.completed 之后仍存在新的执行事件，"
+                "日志可能包含未完成的后续运行，已拒绝解析"
+            )
+        candidate = records[last_idx].get("result")
+        if not isinstance(candidate, dict):
+            raise ValueError("末条 mcode exec.completed 缺少有效的 result 对象，禁止回退使用较早汇总")
+        res = candidate
+        all_results = [
+            records[i]["result"]
+            for i in completed_indices
+            if isinstance(records[i].get("result"), dict)
+        ]
+    elif direct_result_indices:
+        last_idx = direct_result_indices[-1]
+        if len(direct_result_indices) > 1:
+            notes.append(f"日志包含 {len(direct_result_indices)} 条 exec.result 记录，已仅取最后一条汇总。")
+        res = records[last_idx]
+        all_results = [records[i] for i in direct_result_indices]
+
+    if res is None:
+        raise ValueError("未找到 mcode exec.completed 或 exec.result 结束事件（请勿仅提供中途流式片段）")
+
+    log_model = _mcode_model_name(res.get("model"))
+    if log_model is None:
+        log_model = _mcode_model_name(res.get("requestedModel"))
+    model = _resolve_model(log_model, model_hint, notes)
+
+    if any(cand.get("modelReplacement") for cand in all_results) or any(
+        r.get("type") == "model.replaced" for r in records
+    ):
+        notes.append("检测到 mcode 发生 modelReplacement（实际生效模型与请求模型不同），请核查是否符合单模型要求。")
+
+    advisor_details: list[str] = []
+    has_any_advisor = False
+    for cand in all_results:
+        advisor = cand.get("advisor")
+        if isinstance(advisor, dict):
+            adv_calls = advisor.get("calls")
+            adv_reviews = advisor.get("reviews")
+            adv_steps = _as_nonneg_int(advisor.get("stepCount"))
+            adv_tools = _as_nonneg_int(advisor.get("toolCallCount"))
+            has_adv_activity = (
+                bool(adv_calls)
+                or bool(adv_reviews)
+                or (adv_steps is not None and adv_steps > 0)
+                or (adv_tools is not None and adv_tools > 0)
+                or any(
+                    v not in (None, False, 0, "", [], {})
+                    and not (isinstance(v, str) and v.strip().lower() in ("off", "disabled", "none"))
+                    for k, v in advisor.items()
+                    if k not in ("calls", "reviews", "stepCount", "toolCallCount")
+                )
+            )
+            if has_adv_activity:
+                has_any_advisor = True
+                if adv_steps is not None:
+                    advisor_details.append(f"stepCount={adv_steps}")
+                if adv_tools is not None:
+                    advisor_details.append(f"toolCallCount={adv_tools}")
+                if isinstance(adv_calls, list) and adv_calls:
+                    advisor_details.append(f"calls={len(adv_calls)}")
+                if isinstance(adv_reviews, list) and adv_reviews:
+                    advisor_details.append(f"reviews={len(adv_reviews)}")
+    if has_any_advisor:
+        dedup_details = list(dict.fromkeys(advisor_details))
+        detail_str = f" ({', '.join(dedup_details)})" if dedup_details else ""
+        notes.append(
+            f"检测到 mcode 存在 Advisor 副模型活动记录{detail_str}，"
+            "不符合 SPEC.md 单次挑战固定单一模型要求，且副模型消耗未计入主用量；请核查原始日志。"
+        )
+
+    status = res.get("status")
+    if status != "succeeded":
+        notes.append(f"mcode 执行状态为 {status!r}（非 'succeeded'），按 SPEC.md 计量边界四栏已置为 null。")
+        return _result("mcode", model, None, None, None, None, notes)
+
+    if "usageIncomplete" in res and res["usageIncomplete"] is not None:
+        inc_val = res["usageIncomplete"]
+        if not isinstance(inc_val, bool):
+            notes.append(
+                f"mcode usageIncomplete 字段类型非法 ({inc_val!r})，按 SPEC.md 要求四栏已置为 null。"
+            )
+            return _result("mcode", model, None, None, None, None, notes)
+        if inc_val is True:
+            notes.append("mcode 标记 usageIncomplete=true（存在缺项步骤、压缩或中断），按 SPEC.md 要求四栏已置为 null。")
+            return _result("mcode", model, None, None, None, None, notes)
+
+    usage_source = res.get("usageSource")
+    if usage_source == "unavailable":
+        notes.append("mcode 标记 usageSource='unavailable'，无可用实测用量，四栏已置为 null。")
+        return _result("mcode", model, None, None, None, None, notes)
+    if isinstance(usage_source, str) and usage_source not in ("completed_responses",):
+        notes.append(f"mcode usageSource={usage_source!r}（非 completed_responses），请核对原始账本。")
+
+    usage = res.get("usage")
+    if not isinstance(usage, dict):
+        notes.append("exec.result 缺少 usage 对象，四栏已置为 null。")
+        return _result("mcode", model, None, None, None, None, notes)
+
+    v_in = _as_nonneg_int(usage.get("inputTokens"))
+    v_out = _as_nonneg_int(usage.get("outputTokens"))
+    has_total = "totalTokens" in usage
+    v_total = _as_nonneg_int(usage.get("totalTokens")) if has_total else None
+    has_cr = "cacheReadTokens" in usage
+    v_cr = _as_nonneg_int(usage.get("cacheReadTokens")) if has_cr else None
+    has_cw = "cacheWriteTokens" in usage
+    v_cw = _as_nonneg_int(usage.get("cacheWriteTokens")) if has_cw else None
+    has_reas = "reasoningTokens" in usage
+    v_reas = _as_nonneg_int(usage.get("reasoningTokens")) if has_reas else None
+    total_incl_cr = res.get("usageTotalIncludesCacheRead")
+
+    cw: int | None
+    raw_cw: int | None
+    if has_cw:
+        if v_cw is None:
+            cw = None
+            raw_cw = None
+            notes.append("usage.cacheWriteTokens 字段值非法，cache_write 记 null。")
+        elif v_cw == 0:
+            cw = 0
+            raw_cw = 0
+        else:
+            cw = None
+            raw_cw = v_cw
+            notes.append(
+                f"检测到 mcode 未区分 5m/1h TTL 的正缓存写 (cacheWriteTokens={v_cw})；"
+                "按 SPEC.md 保守原则 cache_write 已置为 null。"
+            )
+    elif _is_no_cache_write_model(model):
+        cw = 0
+        raw_cw = 0
+    else:
+        cw = None
+        raw_cw = None
+        notes.append(
+            "mcode usage 缺少 cacheWriteTokens，且无法确认该模型无独立缓存写费，cache_write 记 null。"
+        )
+
+    # Validate output/reasoning BEFORE inferring cache_read=0 from totalTokens
+    out: int | None
+    if v_out is None:
+        out = None
+        notes.append("usage 缺少或存在非法的 outputTokens，output 记 null。")
+    elif has_reas and v_reas is None:
+        out = None
+        notes.append("usage.reasoningTokens 字段值非法，output 记 null。")
+    elif v_reas is not None and v_reas > v_out:
+        out = None
+        notes.append(
+            f"usage.reasoningTokens ({v_reas}) 大于 outputTokens ({v_out})，无法确认 output 是否已含推理，output 置为 null。"
+        )
+    else:
+        out = v_out
+        if v_reas is not None and v_reas > 0:
+            notes.append(f"outputTokens 已包含 reasoningTokens ({v_reas})，未重复相加。")
+
+    cr: int | None
+    if has_cr:
+        cr = v_cr
+        if cr is None:
+            notes.append("usage.cacheReadTokens 字段值非法，cache_read 记 null。")
+    elif (
+        v_total is not None
+        and total_incl_cr is True
+        and v_in is not None
+        and out is not None
+        and raw_cw is not None
+        and v_in + out + raw_cw == v_total
+    ):
+        cr = 0
+    else:
+        cr = None
+        notes.append("usage 缺少 cacheReadTokens 且无法由 totalTokens 证实为 0，cache_read 记 null。")
+
+    inp: int | None
+    if v_in is None:
+        inp = None
+        notes.append("usage 缺少或存在非法的 inputTokens，input 记 null。")
+    elif has_total and v_total is None:
+        inp = None
+        notes.append("usage.totalTokens 字段值非法，无法核验分项一致性，input 已置为 null。")
+    else:
+        total_mismatch = False
+        if v_total is not None:
+            if out is not None:
+                base_lb = v_in + out
+                if total_incl_cr is True:
+                    lb = base_lb + (cr or 0) + (raw_cw or 0)
+                    if lb > v_total:
+                        total_mismatch = True
+                    elif cr is not None and raw_cw is not None and lb != v_total:
+                        total_mismatch = True
+                elif total_incl_cr is False:
+                    if raw_cw is not None:
+                        if v_total not in (base_lb + raw_cw, base_lb):
+                            total_mismatch = True
+                    elif base_lb > v_total:
+                        total_mismatch = True
+                else:
+                    if cr is not None and raw_cw is not None:
+                        allowed_totals = {base_lb + cr + raw_cw, base_lb + raw_cw, base_lb}
+                        if v_total not in allowed_totals:
+                            total_mismatch = True
+                    elif base_lb > v_total:
+                        total_mismatch = True
+            else:
+                out_lb = v_reas if v_reas is not None else 0
+                lb = v_in + out_lb
+                if total_incl_cr is True:
+                    lb += (cr or 0) + (raw_cw or 0)
+                if lb > v_total:
+                    total_mismatch = True
+        if total_mismatch:
+            inp = None
+            notes.append(
+                f"usage.totalTokens ({v_total}) 与分项 (inputTokens={v_in}, outputTokens={v_out}, "
+                f"cacheReadTokens={cr}, cacheWriteTokens={raw_cw}, usageTotalIncludesCacheRead={total_incl_cr!r}) 矛盾，"
+                "input 已置为 null。"
+            )
+        else:
+            inp = v_in
+            if cr is not None and cr > 0:
+                notes.append("mcode 的 inputTokens 已排除缓存读/写，未重复扣减。")
+
+    return _result("mcode", model, inp, cr, cw, out, notes)
+
+
 SUPPORTED_HARNESSES: dict[str, dict[str, Any]] = {
     "claude-code": {
         "aliases": ("claude",),
@@ -2106,6 +2425,11 @@ SUPPORTED_HARNESSES: dict[str, dict[str, Any]] = {
         "aliases": ("kimi", "kimi-cli"),
         "parser": _parse_kimi,
         "summary": "Kimi Code CLI (session agents/main/wire.jsonl usage.record)",
+    },
+    "mcode": {
+        "aliases": ("minimax-code", "mcode-cli"),
+        "parser": _parse_mcode,
+        "summary": "MiniMax Code CLI (mcode exec --output-format json / stream-json)",
     },
 }
 
