@@ -51,3 +51,20 @@ test('linked gallery keeps only counted samples and groups shared projections', 
   assert.deepEqual([...index.get('one')], ['A'])
   assert.equal(sampleIndex([]).size, 0)
 })
+
+import { budgetCount, visibleIndices, quota } from './model.js'
+test('budget cutoff includes exactly one, keeps decimals and restores hidden rows', () => {
+  const plans = [{ usd: 200 }, { usd: 20 }, { usd: 30 }]
+  const rows = (budget, mode) =>
+    plans.map((p) => ({ count: budgetCount(p, budget, mode) }))
+  for (const mode of ['whole', 'equal']) {
+    assert.deepEqual(visibleIndices(rows(1999, mode)), [])
+    assert.deepEqual(visibleIndices(rows(2000, mode)), [1])
+    assert.deepEqual(visibleIndices(rows(19999, mode)), [1, 2])
+    assert.deepEqual(visibleIndices(rows(20000, mode)), [0, 1, 2])
+  }
+  assert.equal(rows(5000, 'equal')[1].count, 2.5)
+  assert.equal(rows(5000, 'whole')[1].count, 2)
+  assert.equal(quota(r, 2.5), 251)
+  assert.equal(quota({ ...r, ppm_ratio: ['100', '1'] }, 1.15), 115)
+})
