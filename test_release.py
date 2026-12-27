@@ -145,14 +145,20 @@ class ReleaseTests(unittest.TestCase):
         shutil.copy(ROOT / 'site.html', '.')
         r = dict(group=['model', 'cli', 'low'], plan='<script>', ppm=120, usd=20,
                  per_usd=6, pph=40, n=5, authors=2, confidence='medium')
+        r_single = dict(group=['test', 'cli', 'high'], plan='single-plan', ppm=245, usd=20,
+                        per_usd=12.25, pph=3600.0, n=1, authors=1, confidence='low')
         entries = [
             dict(batch(1)[0], author='alice', sample='alice_20261226T091703Z', setup='clean'),
             dict(batch(1)[0], author='bob', sample='bob_20261226T091704Z', setup='custom', reasons=['非纯净环境']),
         ]
-        page = render(dict(ranked=[r], estimates=[]), entries, 'main')
+        page = render(dict(ranked=[r, r_single], estimates=[]), entries, 'main')
         self.assertNotIn('<script>', page)
         self.assertIn('&lt;script&gt;', page)
         self.assertIn('120', page)
+        self.assertIn('245', page)
+        self.assertIn('1 / 1', page)
+        self.assertIn('<td>low</td>', page)
+        self.assertIn('已参与排名', page)
         self.assertIn('cli · high · 纯净环境 · @alice', page)
         self.assertIn('cli · high · 非纯净环境 · @bob', page)
         self.assertIn('仅展出 · 非纯净环境', page)

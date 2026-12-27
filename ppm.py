@@ -187,11 +187,11 @@ def upstream(root):
 
 def confidence(batch,costs):
     n,people = len(batch),len({s['author'] for s in batch})
-    level = 3 if n>=10 and people>=3 else 2 if n>=5 and people>=2 else int(n>=3)
+    level = 3 if n>=10 and people>=3 else 2 if n>=5 and people>=2 else int(n>=1)
     if n>=3:
         a,_,b = quantiles(costs,n=4,method='inclusive')
         if b-a > median(costs)*Fraction(1,2):
-            level -= 1
+            level = max(1, level - 1)
     return level
 
 
@@ -210,16 +210,15 @@ def estimate(batch,plan,c,rates):
     quota_f = Fraction(str(plan['monthly_tokens']).strip())
     fee_f = Fraction(str(plan['price_usd']).strip())
     usable = batch if w_f[2] else [s for s in batch if not s['usage']['cache_write']]
-    if not w_f[2] and len(usable) < len(batch) and len(usable) < 3:
-        raise _SkipError('unpriced cache writes',
-                         n=len(usable), authors=len({s['author'] for s in usable}))
+    if not w_f[2] and batch and not usable:
+        raise _SkipError('unpriced cache writes', n=0, authors=0)
     costs = [dot([s['usage'][k] for k in FIELDS],w_f) for s in usable]
     level = min(confidence(usable,costs),LEVELS.index(plan['confidence']),LEVELS.index(grade))
     result = dict(n=len(usable), authors=len({s['author'] for s in usable}),
                   samples=[s['sample'] for s in usable],
-                  confidence=LEVELS[level], ranked=level>=2, usd=fee, monthly_tokens=quota,
+                  confidence=LEVELS[level], ranked=level>=1, usd=fee, monthly_tokens=quota,
                   workload=plan['workload'], weights=w, data_date=plan['data_date'])
-    if level:
+    if level >= 1:
         ppm_f = quota_f*dot(load_f,w_f)/median(costs)
         result.update(ppm=math.floor(ppm_f), per_usd=round(float(ppm_f/fee_f),3),
                       pph=round(3600000/median(s['duration_ms'] for s in usable),3))
@@ -239,17 +238,15 @@ def report(entries,root):
             groups[tuple(s[k] for k in GROUP)].append(s)
     for key,batch in groups.items():
         model = key[0]
-        if len(batch)<3:
-            result['gallery'].extend(s['sample'] for s in batch)
-            continue
-        if not plans[model]:
+        model_plans = plans.get(model) or []
+        if not model_plans:
             result['skipped'].append(dict(group=key,reason='no subscription'))
-        for plan in plans[model]:
+        for plan in model_plans:
             row = dict(group=key, plan=plan['plan_id'],
                        plan_name=(plan.get('plan_name') or '').strip() or plan['plan_id'],
                        n=len(batch), authors=len({s['author'] for s in batch}))
             try:
-                row.update(estimate(batch,plan,c,rates[model]))
+                row.update(estimate(batch,plan,c,rates.get(model, set())))
             except (ValueError,KeyError) as e:
                 extra = getattr(e, 'meta', {})
                 result['skipped'].append(dict(row, **extra, reason=str(e)))

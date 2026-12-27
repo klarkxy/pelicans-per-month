@@ -182,7 +182,7 @@ def validate(pr, base, head):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf8') as f:
             passed = sum(v is None for v in m['checks'].values())
             print(f"### v1 · {m['setup']} · {passed}/{len(m['checks'])}", file=f)
-            print('、'.join(m['reasons']) or '可进入统计，排名另需满足置信度。', file=f)
+            print('、'.join(m['reasons']) or '可进入统计，上游有换算依据即可上榜。', file=f)
             for check, error in m['checks'].items():
                 if error:
                     print(f'- {check} 未通过', file=f)

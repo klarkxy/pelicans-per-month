@@ -102,7 +102,7 @@ def render(report, entries, upstream, preview_dir=None):
     for s in sorted(entries,key=lambda x:x['sample'].split('_')[1],reverse=True):
         cards.append(card(s,report,preview_dir=preview_dir))
     ranked = table(report['ranked']) or """<div class="empty"><strong>等待首组达标样本</strong>
-    <p>同一模型、客户端和思考档至少需要 2 位作者提交 5 份纯净环境、全过且计量完整的样本，且最终置信度达到中档。</p></div>"""
+    <p>同一模型、客户端和思考档只需 1 份纯净环境、14 项全过且计量完整的样本，且上游有换算依据即可上榜；当前样本/作者数与置信度档位会如实标出。</p></div>"""
     estimates = table(report['estimates'])
     template = Path('site.html').read_text(encoding='utf8')
     tokens = {
