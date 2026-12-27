@@ -70,6 +70,8 @@ def card(s,report,preview_dir=None):
         status = '仅展出 · '+'、'.join(reasons)
     elif participating(group_ranked):
         status = '已参与排名'
+    elif any(sample in r['samples'] for r in report.get('projections', [])):
+        status = '仅展出 · 暂无同客户端套餐换算'
     elif participating(group_estimates):
         status = '仅展出 · 置信度低'
     elif (group_ranked or group_estimates) and s['usage'].get('cache_write'):
@@ -102,7 +104,7 @@ def render(report, entries, upstream, preview_dir=None):
     for s in sorted(entries,key=lambda x:x['sample'].split('_')[1],reverse=True):
         cards.append(card(s,report,preview_dir=preview_dir))
     ranked = table(report['ranked']) or """<div class="empty"><strong>等待首组达标样本</strong>
-    <p>同一模型、客户端和思考档只需 1 份纯净环境、14 项全过且计量完整的样本，且上游有换算依据即可上榜；当前样本/作者数与置信度档位会如实标出。</p></div>"""
+    <p>同一模型、客户端和思考档只需 1 份纯净环境、14 项全过且计量完整的样本，且同客户端套餐有换算依据即可上榜；当前样本/作者数与置信度档位会如实标出。</p></div>"""
     estimates = table(report['estimates'])
     template = Path('site.html').read_text(encoding='utf8')
     tokens = {

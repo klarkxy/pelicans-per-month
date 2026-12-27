@@ -51,3 +51,47 @@ test('linked gallery keeps only counted samples and groups shared projections', 
   assert.deepEqual([...index.get('one')], ['A'])
   assert.equal(sampleIndex([]).size, 0)
 })
+
+import { budgetCount, visibleIndices, quota } from './model.js'
+test('budget cutoff includes exactly one, keeps decimals and restores hidden rows', () => {
+  const plans = [{ usd: 200 }, { usd: 20 }, { usd: 30 }]
+  const rows = (budget, mode) =>
+    plans.map((p) => ({ count: budgetCount(p, budget, mode) }))
+  for (const mode of ['whole', 'equal']) {
+    assert.deepEqual(visibleIndices(rows(1999, mode)), [])
+    assert.deepEqual(visibleIndices(rows(2000, mode)), [1])
+    assert.deepEqual(visibleIndices(rows(19999, mode)), [1, 2])
+    assert.deepEqual(visibleIndices(rows(20000, mode)), [0, 1, 2])
+  }
+  assert.equal(rows(5000, 'equal')[1].count, 2.5)
+  assert.equal(rows(5000, 'whole')[1].count, 2)
+  assert.equal(quota(r, 2.5), 251)
+  assert.equal(quota({ ...r, ppm_ratio: ['100', '1'] }, 1.15), 115)
+})
+
+import { comparisonData } from './model.js'
+test('cross-client estimates require explicit opt-in and never credit target plans in the gallery', () => {
+  const native = {
+    plan: 'google_ai_pro_us',
+    plan_name: 'Google AI Pro',
+    group: ['neon', 'agy-cli', 'high'],
+    samples: ['one'],
+  }
+  const cross = {
+    ...native,
+    plan: 'devin_pro',
+    plan_name: 'Devin Pro',
+    cross_client: true,
+  }
+  const ranked = [native]
+  assert.deepEqual(comparisonData(ranked, [cross]), [native])
+  assert.deepEqual(comparisonData(ranked, [cross], { enabled: true }), [native])
+  const matrix = comparisonData(ranked, [cross], true)
+  assert.equal(findRow(matrix, 'devin_pro', native.group), cross)
+  assert.equal(findRow(ranked, 'devin_pro', native.group), undefined)
+  assert.deepEqual(
+    [...sampleIndex(matrix).get('one')],
+    ['Google AI Pro', '来源客户端 · agy-cli'],
+  )
+  assert.deepEqual(comparisonData([], [cross], false), [])
+})

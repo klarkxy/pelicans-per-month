@@ -28,7 +28,27 @@ def batch(n=5, k=2):
             for i in range(n)]
 
 
+@patch.dict('ppm.CLIENT_PLANS', {'cli': {'p1', 'example', 'p_named', 'p_blank', 'p_space', 'p_missing'}})
 class Tests(unittest.TestCase):
+    def test_client_scope(self):
+        plans = {'test': [dict(P, plan_id=k) for k in (
+            'google_ai_pro_us', 'google_ai_ultra_20x_us', 'devin_pro', 'devin_max', 'devin_max_extra')]}
+        rows = [dict(batch(1)[0], sample=h, harness=h, qualified=True)
+                for h in ('agy-cli', 'devin-cli', 'unknown')]
+        with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
+            out = report(rows, None)
+        self.assertEqual({(r['group'][1], r['plan']) for r in out['ranked']}, {
+            ('agy-cli', 'google_ai_pro_us'), ('agy-cli', 'google_ai_ultra_20x_us'),
+            ('devin-cli', 'devin_pro'), ('devin-cli', 'devin_max')})
+        self.assertEqual(len(out['projections']), 11)
+        for r in out['projections']:
+            self.assertFalse(r['ranked'])
+            self.assertTrue(r['cross_client'])
+            self.assertEqual(r['samples'], [r['group'][1]])
+        with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
+            google = report(rows[:1], None)
+        self.assertNotIn('devin_pro', render(google, [], 'main'))
+
     def test_math(self):
         b = batch()
         b[-1]['usage']['output'] = 99999
@@ -579,7 +599,7 @@ class Tests(unittest.TestCase):
         if not root.exists():
             self.skipTest('optional upstream checkout')
         _, p, r = upstream(root)
-        entries = [dict(s, model=model, qualified=True) for model in p for s in batch()]
+        entries = [dict(s, model=model, harness='agy-cli', qualified=True) for model in p for s in batch()]
         out = report(entries, root)
         self.assertTrue(out['ranked'])
         self.assertTrue(out['skipped'])
