@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"/><title>Pelican Unicycle Juggler</title></head>
+<body style="margin:0">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9e9ff"/><stop offset="1" stop-color="#f8fcff"/></linearGradient>
+    <linearGradient id="feather" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fffdf2"/><stop offset="1" stop-color="#d7edf0"/></linearGradient>
+    <radialGradient id="sun"><stop offset="0" stop-color="#fff5a8"/><stop offset="1" stop-color="#ffd45a"/></radialGradient>
+  </defs>
+  <rect x="0" y="0" width="1200" height="900" fill="url(#sky)"/>
+  <circle cx="1010" cy="130" r="70" fill="url(#sun)"/>
+  <path d="M0 240 Q120 190 240 240 T480 240 T720 240 T960 240 T1200 240" fill="none" stroke="#ffffff" stroke-width="18"/>
+  <g id="ground" fill="#b6d58b">
+    <rect x="0" y="790" width="2400" height="110"/>
+    <g stroke="#6eae62" stroke-width="12"><line x1="0" y1="790" x2="40" y2="760"/><line x1="120" y1="790" x2="160" y2="760"/><line x1="240" y1="790" x2="280" y2="760"/><line x1="360" y1="790" x2="400" y2="760"/><line x1="480" y1="790" x2="520" y2="760"/><line x1="600" y1="790" x2="640" y2="760"/><line x1="720" y1="790" x2="760" y2="760"/><line x1="840" y1="790" x2="880" y2="760"/><line x1="960" y1="790" x2="1000" y2="760"/><line x1="1080" y1="790" x2="1120" y2="760"/><line x1="1200" y1="790" x2="1240" y2="760"/><line x1="1320" y1="790" x2="1360" y2="760"/><line x1="1440" y1="790" x2="1480" y2="760"/><line x1="1560" y1="790" x2="1600" y2="760"/><line x1="1680" y1="790" x2="1720" y2="760"/><line x1="1800" y1="790" x2="1840" y2="760"/><line x1="1920" y1="790" x2="1960" y2="760"/><line x1="2040" y1="790" x2="2080" y2="760"/><line x1="2160" y1="790" x2="2200" y2="760"/><line x1="2280" y1="790" x2="2320" y2="760"/></g>
+    <path d="M0 835 H2400 M0 870 H2400" stroke="#8dbd72" stroke-width="8"/>
+    <animateTransform attributeName="transform" type="translate" values="0 0;-840 0" dur="6s" repeatCount="indefinite"/>
+  </g>
+  <g id="wheel" transform="rotate(0 560 650)">
+    <circle cx="560" cy="650" r="154" fill="#253642" stroke="#10212a" stroke-width="14"/>
+    <circle id="rim" cx="560" cy="650" r="137" fill="none" stroke="#f2b84b" stroke-width="18"/>
+    <circle cx="560" cy="650" r="20" fill="#e9f5f2" stroke="#10212a" stroke-width="8"/>
+    <g stroke="#dce9ea" stroke-width="7">
+      <line x1="560" y1="650" x2="560" y2="520"/><line x1="560" y1="650" x2="690" y2="650"/><line x1="560" y1="650" x2="560" y2="780"/><line x1="560" y1="650" x2="430" y2="650"/>
+    </g>
+    <g id="pedal-left" transform="rotate(0 560 650)"><line x1="560" y1="650" x2="560" y2="575" stroke="#e9f5f2" stroke-width="12"/><rect x="535" y="555" width="50" height="22" rx="8" fill="#ef6b55"/></g>
+    <g id="pedal-right" transform="rotate(180 560 650)"><line x1="560" y1="650" x2="560" y2="575" stroke="#e9f5f2" stroke-width="12"/><rect x="535" y="555" width="50" height="22" rx="8" fill="#ef6b55"/></g>
+    <animateTransform attributeName="transform" type="rotate" values="0 560 650;360 560 650" dur="6s" repeatCount="indefinite"/>
+  </g>
+  <g id="body">
+    <ellipse cx="560" cy="435" rx="142" ry="170" fill="url(#feather)" stroke="#35515a" stroke-width="10"/>
+    <ellipse cx="560" cy="285" rx="91" ry="82" fill="#f9fff7" stroke="#35515a" stroke-width="10"/>
+    <circle cx="592" cy="268" r="12" fill="#18252b"/>
+    <path d="M500 318 Q560 350 620 318 L638 455 Q560 515 482 455 Z" fill="#e9a03d" stroke="#8c5427" stroke-width="8"/>
+    <path d="M498 330 Q560 370 622 330 L615 425 Q560 474 505 425 Z" fill="#f7c15b"/>
+    <path d="M535 498 Q560 520 585 498 L600 625 Q560 650 520 625 Z" fill="#efb449" stroke="#8c5427" stroke-width="8"/>
+    <g id="bill"><path d="M625 300 Q770 288 888 332 Q780 375 625 348 Z" fill="#efb449" stroke="#8c5427" stroke-width="9"/><path d="M625 348 Q770 375 888 332 Q760 420 625 390 Z" fill="#f7c15b" stroke="#8c5427" stroke-width="9"/></g>
+    <g id="wing-left" transform="rotate(0 475 390)"><ellipse cx="300" cy="400" rx="125" ry="95" fill="#d6eef0" stroke="#35515a" stroke-width="10"/><path d="M475 345 Q330 315 220 400 Q330 525 480 470 Q520 420 475 345 Z" fill="#d6eef0" stroke="#35515a" stroke-width="10"/><path d="M445 380 L275 400 M455 420 L330 480" stroke="#7baab0" stroke-width="8"/><animateTransform attributeName="transform" type="rotate" values="18 475 390;-24 475 390;18 475 390" dur="2s" repeatCount="indefinite"/></g>
+    <g id="wing-right" transform="rotate(0 645 390)"><ellipse cx="820" cy="400" rx="125" ry="95" fill="#c5e4e8" stroke="#35515a" stroke-width="10"/><path d="M645 345 Q790 315 900 400 Q790 525 640 470 Q600 420 645 345 Z" fill="#c5e4e8" stroke="#35515a" stroke-width="10"/><path d="M675 380 L845 400 M665 420 L790 480" stroke="#6e9da5" stroke-width="8"/><animateTransform attributeName="transform" type="rotate" values="-18 645 390;24 645 390;-18 645 390" dur="2s" repeatCount="indefinite"/></g>
+    <g id="leg-left"><path d="M520 555 Q495 590 505 635 L540 650 L560 630 L548 580 Z" fill="#efb449" stroke="#8c5427" stroke-width="9"/><line x1="530" y1="570" x2="560" y2="720" stroke="#efb449" stroke-width="82"><animate attributeName="x1" values="530;567.5;595;605;595;567.5;530;492.5;465;455;465;492.5;530" dur="6s" repeatCount="indefinite"/><animate attributeName="x2" values="560;597.5;625;635;625;597.5;560;522.5;495;485;495;522.5;560" dur="6s" repeatCount="indefinite"/></line><g id="foot-left"><ellipse cx="560" cy="575" rx="38" ry="18" fill="#e65e43" stroke="#8c2f25" stroke-width="8"><animate attributeName="cx" values="560;597.5;625;635;625;597.5;560;522.5;495;485;495;522.5;560" dur="6s" repeatCount="indefinite"/><animate attributeName="cy" values="575;585;612.5;650;687.5;715;725;715;687.5;650;612.5;585;575" dur="6s" repeatCount="indefinite"/></ellipse></g><animateTransform attributeName="transform" type="rotate" values="-10 530 560;12 530 560;-10 530 560" dur="6s" repeatCount="indefinite"/></g>
+    <g id="leg-right"><path d="M600 555 Q625 590 615 635 L580 650 L560 630 L572 580 Z" fill="#efb449" stroke="#8c5427" stroke-width="9"/><ellipse cx="560" cy="650" rx="18" ry="25" fill="#efb449"><animate attributeName="cx" values="560;522.5;495;485;495;522.5;560;597.5;625;635;625;597.5;560" dur="6s" repeatCount="indefinite"/><animate attributeName="cy" values="725;715;687.5;650;612.5;585;575;585;612.5;650;687.5;715;725" dur="6s" repeatCount="indefinite"/></ellipse><g id="foot-right"><ellipse cx="560" cy="725" rx="38" ry="18" fill="#e65e43" stroke="#8c2f25" stroke-width="8"><animate attributeName="cx" values="560;522.5;495;485;495;522.5;560;597.5;625;635;625;597.5;560" dur="6s" repeatCount="indefinite"/><animate attributeName="cy" values="725;715;687.5;650;612.5;585;575;585;612.5;650;687.5;715;725" dur="6s" repeatCount="indefinite"/></ellipse></g><animateTransform attributeName="transform" type="rotate" values="10 590 560;-12 590 560;10 590 560" dur="6s" repeatCount="indefinite"/></g>
+  </g>
+  <g id="ball-red"><circle cx="250" cy="400" r="22" fill="#e7473e" stroke="#8c2020" stroke-width="7"><animate attributeName="cx" values="250;250;370;510;650;790;870;870;790;650;510;370;250" dur="2s" repeatCount="indefinite"/><animate attributeName="cy" values="400;400;250;170;145;170;250;400;250;170;145;170;400" dur="2s" repeatCount="indefinite"/></circle></g>
+  <g id="ball-yellow"><circle cx="870" cy="400" r="22" fill="#ffd447" stroke="#a87512" stroke-width="7"><animate attributeName="cx" values="870;870;790;650;510;370;250;250;370;510;650;790;870" dur="2s" begin="-0.667s" repeatCount="indefinite"/><animate attributeName="cy" values="400;400;250;170;145;170;250;400;250;170;145;170;400" dur="2s" begin="-0.667s" repeatCount="indefinite"/></circle></g>
+  <g id="ball-blue"><circle cx="530" cy="145" r="22" fill="#3488e6" stroke="#1e4e91" stroke-width="7"><animate attributeName="cx" values="530;630;730;850;850;730;630;530;430;330;330;430;530" dur="2s" begin="-1.333s" repeatCount="indefinite"/><animate attributeName="cy" values="145;170;250;390;390;250;170;145;170;250;390;250;145" dur="2s" begin="-1.333s" repeatCount="indefinite"/></circle></g>
+</svg>
+</body></html>
