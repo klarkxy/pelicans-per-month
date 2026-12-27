@@ -17,7 +17,15 @@ import {
   usd,
   label,
 } from './ui.js'
-import { key, cents, value, points, shares } from './model.js'
+import {
+  key,
+  cents,
+  value,
+  copiesAt,
+  trajectories,
+  DAY_MINUTES,
+  quota,
+} from './model.js'
 use([GridComponent, LineChart, ScatterChart, CanvasRenderer])
 const colors = [
   '#d7501f',
@@ -72,11 +80,12 @@ export function board(
  <button class="btn" id="limits">${icon('sliders-horizontal')} 条件</button></div>
  <div class="switch"><button id="price">价格 $</button><button id="time">时间 h</button></div></div>
  <p id="conditions"></p>
+ <div class="line focusRow"><strong id="summary" aria-live="off"></strong><div id="steps"></div></div>
  <div class="plot"><div><div id="chart" role="img" aria-label="鹈鹕产量曲线"></div>
  <input id="scrub" type="range" aria-label="移动排名游标" min="0" step="1"></div>
- <aside><div class="line"><b id="cursor"></b><small>累计产量 · 只</small></div><div id="legend"></div></aside></div>
+ <aside><div class="line"><b id="cursor"></b><small id="measure"></small></div><div id="legend"></div></aside></div>
  <div class="line below"><small id="hint"></small><button id="rankGallery">${icon('images')} 本榜图鉴</button><button id="toTable">在自由比较中打开 ${icon('arrow-up-right')}</button></div></div>
- <details><summary>这些数字怎么算？</summary><p>每条线是一个套餐、模型和客户端组合。按独占额度理论换算，含调试返工，不计限速。多份订阅仅叠加额度，按整数份购买，速度始终按单实例计算。时间轴以 30 天为窗口，不模拟刷新。相同速度会重叠，可在图例中点选查看样本。思考档按原名匹配，不代表模型能力相同。不同组合共享的额度不能相加。</p></details>`
+ <details><summary>这些数字怎么算？</summary><p>价格曲线从首份套餐的价格起步，每多买一整份，额度增加一次。按独占额度理论换算，含调试返工，不计限速。多份订阅仅叠加额度，按整数份购买，速度始终按单实例计算。时间轴最多 24 小时，从可用额度完整时开始计算，不模拟刷新。完全重合的曲线合并显示。图例下方的色条在价格榜表示相对最高产量，在时间榜表示已完成只数占可生产总只数的比例。思考档按原名匹配，不代表模型能力相同。不同组合共享的额度不能相加。</p></details>`
   const chart = init($('chart'), null, {
     renderer: 'canvas',
     devicePixelRatio: Math.min(devicePixelRatio, 2),
@@ -86,15 +95,23 @@ export function board(
     x,
     frame,
     stale = false,
-    roll
+    roll,
+    lines = [],
+    expanded = false
   const displayed = new Map()
   const isPrice = () => state.axis === 'price'
-  const unit = (n) => (isPrice() ? usd(n) : fmt(n / 60) + ' h')
+  const unit = (n) =>
+    isPrice()
+      ? usd(n)
+      : n % 60
+        ? Math.floor(n / 60) + 'h ' + (n % 60) + 'm'
+        : n / 60 + ' h'
   const available = () => data.filter((r) => r.group[2] === state.effort)
-  const color = (r) => colors[ids.indexOf(key(r)) % colors.length]
+  const leader = (r) =>
+    lines.find((line) => line.members.includes(r))?.members[0] ?? r
+  const color = (r) => colors[ids.indexOf(key(leader(r))) % colors.length]
   const slider = $('scrub')
-  const labelAt = (r, n, amount) =>
-    isPrice() && !state.multi && n < cents(r) ? '—' : fmt(amount)
+  const labelAt = (r, n, amount) => (copiesAt(r, n, state) ? fmt(amount) : '—')
   function move(n, tween = false) {
     cancelAnimationFrame(roll)
     x = Math.min(max, Math.max(0, Math.round(n)))
@@ -103,11 +120,27 @@ export function board(
     slider.setAttribute('aria-valuetext', unit(x))
     $('chart').style.visibility = rows.length ? 'visible' : 'hidden'
     slider.disabled = !rows.length
-    if (!rows.length) return
+    if (!rows.length) {
+      $('summary').textContent = '暂无匹配的组合'
+      return
+    }
+    for (const button of $('steps').children)
+      button.setAttribute('aria-pressed', Number(button.dataset.x) === x)
     // Compute each projection once per frame. Most cursor moves stay
     // on the same price step, so skip unchanged text and layout writes.
     const to = rows.map((r) => value(r, x, state))
     const sorted = to.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v)
+    const best = sorted[0].v
+    const tied = to.filter(
+      (v, i) => v === best && copiesAt(rows[i], x, state),
+    ).length
+    const prefix = isPrice() ? '月预算 ' + unit(x) : '连续工作 ' + unit(x)
+    $('summary').textContent =
+      prefix +
+      ' · ' +
+      (!tied
+        ? '预算不足一份'
+        : (tied > 1 ? tied + ' 项并列' : '最高') + ' ' + fmt(best) + ' 只')
     let place = 1
     sorted.forEach(({ i, v }, index) => {
       if (index && v !== sorted[index - 1].v) place = index + 1
@@ -115,7 +148,23 @@ export function board(
       const transform = 'translateY(' + index * 100 + '%)'
       if (item.style.transform !== transform) item.style.transform = transform
       const rank = item.querySelector('small')
-      if (rank.textContent !== String(place)) rank.textContent = place
+      const r = rows[i],
+        count = copiesAt(r, x, state)
+      const position = count ? String(place) : '–'
+      if (rank.textContent !== position) rank.textContent = position
+      const cap = quota(r, count)
+      const scale = isPrice() ? best : cap
+      const percent = scale ? (v / scale) * 100 : 0
+      const note = !count
+        ? '需 ' + usd(cents(r)) + ' 起'
+        : isPrice()
+          ? usd(cents(r)) + ' × ' + count + ' = ' + usd(cents(r) * count)
+          : fmt(r.pph) +
+            ' 只/h · ' +
+            (v >= cap ? '额度已用完' : '已用 ' + percent.toFixed(1) + '%')
+      const extra = item.querySelector('.rowNote')
+      if (extra.textContent !== note) extra.textContent = note
+      item.style.setProperty('--fill', percent + '%')
       if (!tween || reduce.matches) {
         const amount = item.querySelector('b')
         const next = labelAt(rows[i], x, v)
@@ -140,7 +189,31 @@ export function board(
       tick(start)
     }
     const left = chart.convertToPixel({ xAxisIndex: 0 }, x)
+    for (const dot of $('markers').children) {
+      const i = Number(dot.dataset.index),
+        r = rows[i]
+      dot.hidden = !copiesAt(r, x, state) || (isPrice() && !state.multi)
+      if (!dot.hidden) {
+        const y = chart.convertToPixel({ yAxisIndex: 0 }, to[i])
+        dot.style.transform = 'translate(' + left + 'px,' + y + 'px)'
+      }
+    }
     $('chart').style.setProperty('--cursor', left + 'px')
+  }
+  const markers = document.createElement('div')
+  markers.id = 'markers'
+  $('chart').append(markers)
+  $('steps').onclick = (e) => {
+    const btn = e.target.closest('button')
+    if (!btn) return
+    const target = Number(btn.dataset.x)
+    const wider = target > 25000
+    cancelAnimationFrame(frame)
+    if (isPrice() && expanded !== wider) {
+      expanded = wider
+      x = target
+      draw()
+    } else move(target, true)
   }
   function draw(reset = false) {
     cancelAnimationFrame(frame)
@@ -149,31 +222,62 @@ export function board(
     )
     const price = isPrice(),
       dots = price && !state.multi
+    const largest = Math.max(0, ...rows.map(cents))
     max = price
       ? Math.max(
-          dots ? 20000 : 50000,
-          ...rows.map((r) => cents(r) * (dots ? 1 : 2)),
+          expanded ? 50000 : 25000,
+          Math.ceil((largest * 1.1) / 5000) * 5000,
         )
-      : 43200
+      : DAY_MINUTES
+    lines = trajectories(rows, max, state)
+    const presets = price
+      ? [2000, 5000, 10000, 20000, 50000]
+      : [60, 240, 480, 720, 1440]
+    $('steps').innerHTML = presets
+      .map((v) => '<button data-x="' + v + '">' + unit(v) + '</button>')
+      .join('')
+    $('measure').textContent = price
+      ? '相对最高产量 · 只/月'
+      : '月额度用量 · 累计只数'
+    markers.innerHTML = lines
+      .map(
+        ({ members: [r] }) =>
+          '<i data-index="' +
+          rows.indexOf(r) +
+          '" style="background:' +
+          color(r) +
+          '"></i>',
+      )
+      .join('')
     slider.max = max
     $('price').setAttribute('aria-pressed', price)
     $('time').setAttribute('aria-pressed', !price)
     $('effort').value = state.effort
     $('rankGallery').disabled = !rows.length
     $('toTable').disabled = !rows.length
-    $('conditions').textContent =
-      (state.multi ? '整份叠加' : '单份订阅') +
-      ' · ' +
-      (price
-        ? state.minutes
-          ? fmt(state.minutes / 60) + ' 小时上限'
-          : '不限工作时间'
-        : state.budget
-          ? usd(state.budget) + ' 预算'
-          : '每种套餐各一份') +
-      ' · ' +
-      rows.length +
-      ' 个组合'
+    const conditions = price
+      ? [
+          dots ? '单份价格' : '按整份购买',
+          state.minutes
+            ? fmt(state.minutes / 60) + ' 小时上限'
+            : '不限工作时间',
+        ]
+      : [
+          state.budget
+            ? usd(state.budget) +
+              ' 预算' +
+              (state.multi ? ' · 整份叠加' : ' · 单份')
+            : '每种套餐各一份',
+          '单实例 · 最长 24 小时',
+        ]
+    if (!price && rows.length > lines.length) {
+      conditions.push(
+        lines.length === 1 && rows.every((r) => copiesAt(r, 0, state))
+          ? '所选套餐的速度相同，24 小时内曲线重合'
+          : rows.length + ' 个组合，重合后显示 ' + lines.length + ' 条线',
+      )
+    }
+    $('conditions').textContent = conditions.join(' · ')
     $('hint').textContent =
       '拖动游标看排名，点击图例看作品 · ' +
       (rows.every((r) => r.confidence === 'low')
@@ -183,10 +287,10 @@ export function board(
       rows
         .map(
           (r, i) =>
-            `<button data-i="${i}" style="--ink:${color(r)}" title="${esc(label(r))}"><small></small>${thumbnail(r)}<span>${esc(r.plan_name)}<em>${esc(model(r.group[0]) + ' · ' + r.group[1])}</em></span><b></b></button>`,
+            `<button data-i="${i}" style="--ink:${color(r)}" title="${esc(label(r))}"><small></small>${thumbnail(r)}<span>${esc(r.plan_name)}<em>${esc(model(r.group[0]) + ' · ' + r.group[1])}</em><em class="rowNote"></em></span><b></b></button>`,
         )
         .join('') || '<p>没有匹配组合，请更换思考档或添加比较对象。</p>'
-    $('legend').style.height = Math.max(2, rows.length) * 56 + 'px'
+    $('legend').style.height = Math.max(2, rows.length) * 80 + 'px'
     chart.setOption(
       {
         animation: !reduce.matches,
@@ -198,27 +302,57 @@ export function board(
           type: 'value',
           min: 0,
           max,
-          splitNumber: chart.getWidth() < 500 ? 3 : 5,
-          axisLabel: { formatter: unit, hideOverlap: true },
+          interval: price ? max / 5 : 360,
+          axisLabel: {
+            formatter: unit,
+            hideOverlap: true,
+            showMaxLabel: true,
+            color: '#55606b',
+          },
           splitLine: { show: false },
           axisLine: { lineStyle: { color: '#696e73' } },
         },
         yAxis: {
           type: 'value',
           min: 0,
-          name: '只',
+          name: price ? '只/月' : '只',
+          minInterval: 1,
           nameTextStyle: { align: 'right' },
           axisLabel: { formatter: (n) => (n >= 1000 ? n / 1000 + 'k' : n) },
           splitLine: { lineStyle: { color: '#e6e3d9', type: 'dashed' } },
         },
-        series: rows.map((r) => ({
+        series: lines.map(({ path, members: [r] }) => ({
           id: key(r),
           name: label(r),
           type: dots ? 'scatter' : 'line',
           step: price ? 'end' : false,
-          data: points(r, max, state),
-          showSymbol: false,
-          symbolSize: 14,
+          data:
+            price && !dots
+              ? path.slice(1).map((point, i) =>
+                  i
+                    ? point
+                    : {
+                        value: point,
+                        label: {
+                          show: rows.length <= 4,
+                          position: 'top',
+                          formatter: usd(cents(r)),
+                          color: color(r),
+                          fontWeight: 700,
+                          backgroundColor: '#fffdf8',
+                          padding: [2, 3],
+                        },
+                      },
+                )
+              : path,
+          labelLayout: { hideOverlap: true },
+          areaStyle:
+            !price && lines.length === 1 ? { opacity: 0.08 } : undefined,
+          showSymbol: price && !dots,
+          symbol: 'circle',
+          symbolSize: dots
+            ? 14
+            : (_, p) => (p.dataIndex === 0 ? 9 : path.length < 18 ? 5 : 0),
           itemStyle: { color: color(r) },
           lineStyle: { width: 3 },
           emphasis: { focus: 'series' },
@@ -227,7 +361,7 @@ export function board(
       },
       { replaceMerge: ['series'] },
     )
-    move(reset || x == null ? (price ? 20000 : 9600) : x, true)
+    move(reset || x == null ? (price ? 20000 : 480) : x, true)
   }
   function schedule(n) {
     cancelAnimationFrame(frame)
@@ -245,8 +379,25 @@ export function board(
   }
   $('chart').onpointerdown = $('chart').onpointermove
   chart.on('click', (e) => {
-    const r = rows.find((r) => key(r) === e.seriesId)
-    if (r) detail(r)
+    const group = lines.find((l) => key(l.members[0]) === e.seriesId)?.members
+    if (!group) return
+    if (group.length === 1) return detail(group[0])
+    drawer(
+      '重合的套餐',
+      group
+        .map(
+          (r, i) =>
+            '<button class="choice" data-member="' +
+            i +
+            '">' +
+            thumbnail(r) +
+            esc(label(r)) +
+            '</button>',
+        )
+        .join(''),
+    )
+    for (const b of $('content').querySelectorAll('[data-member]'))
+      b.onclick = () => detail(group[b.dataset.member])
   })
   $('legend').onclick = (e) => {
     const b = e.target.closest('button')
@@ -257,7 +408,7 @@ export function board(
     if (b)
       chart.dispatchAction({
         type: 'highlight',
-        seriesId: key(rows[b.dataset.i]),
+        seriesId: key(leader(rows[b.dataset.i])),
       })
   }
   $('legend').onpointerout = () => chart.dispatchAction({ type: 'downplay' })
@@ -271,6 +422,7 @@ export function board(
       draw(true)
     }
   $('reset').onclick = () => {
+    expanded = false
     state = { ...defaults }
     draw(true)
   }
@@ -280,9 +432,7 @@ export function board(
     compare(
       rows.map((r) => ({
         r,
-        count: state.multi
-          ? shares(r, isPrice() ? x : (state.budget ?? cents(r)))
-          : Number((isPrice() ? x : (state.budget ?? cents(r))) >= cents(r)),
+        count: copiesAt(r, x, state),
       })),
     )
   $('edit').onclick = () => {
@@ -341,6 +491,7 @@ export function board(
   }
   const observer = new ResizeObserver(resize)
   observer.observe($('chart'))
+  expanded = isPrice() && config?.x > 25000
   draw(true)
   if (Number.isFinite(config?.x)) move(config.x)
   return {

@@ -95,3 +95,24 @@ test('cross-client estimates require explicit opt-in and never credit target pla
   )
   assert.deepEqual(comparisonData([], [cross], false), [])
 })
+
+import { DAY_MINUTES, copiesAt, trajectories } from './model.js'
+test('24h view combines only identical paths and keeps quota-specific stops', () => {
+  assert.equal(DAY_MINUTES, 1440)
+  const time = { axis: 'time', multi: true }
+  const bigger = { ...r, plan: 'max', ppm_ratio: ['400', '1'] }
+  const small = { ...r, plan: 'small', ppm_ratio: ['20', '1'] }
+  assert.equal(trajectories([r, bigger], DAY_MINUTES, time).length, 1)
+  assert.equal(trajectories([r, small], DAY_MINUTES, time).length, 2)
+  assert.deepEqual(points(small, DAY_MINUTES, time), [
+    [0, 0],
+    [480, 20],
+    [1440, 20],
+  ])
+  assert.equal(value(r, DAY_MINUTES, time), 60)
+  assert.equal(value(small, DAY_MINUTES, time), 20)
+  assert.equal(trajectories([r, bigger], 25000, price).length, 2)
+  assert.equal(copiesAt(r, 20000, price), 10)
+  assert.equal(copiesAt(r, 20000, { ...price, multi: false }), 1)
+  assert.equal(copiesAt(r, 480, { ...time, budget: 1998 }), 0)
+})
