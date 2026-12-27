@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gemini-4-helium",
+  "harness": "agy-cli",
+  "version": "1.6.4",
+  "setup": "clean",
+  "effort": "low",
+  "duration_ms": 423030,
+  "usage": {
+    "input": 73263,
+    "cache_read": 395250,
+    "cache_write": 0,
+    "output": 12973
+  }
+}
