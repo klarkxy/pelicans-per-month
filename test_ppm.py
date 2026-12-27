@@ -179,6 +179,15 @@ class Tests(unittest.TestCase):
         self.assertEqual((out_one['ranked'][0]['n'], out_one['ranked'][0]['authors'], out_one['ranked'][0]['confidence']),
                          (1, 1, 'low'))
         self.assertEqual(set(out_one['gallery']), {'custom_0', 'custom_1', 'missing_setup_0'})
+        with TemporaryDirectory() as tmp:
+            shutil.copy(ROOT / 'site.html', Path(tmp) / 'site.html')
+            one_entry = dict(one_clean[0], sample='alice_20261226T091708Z', author='alice',
+                             checks={'scene': None}, reasons=[])
+            out_one_card = dict(out_one, ranked=[dict(out_one['ranked'][0], samples=[one_entry['sample']])])
+            with contextlib.chdir(tmp):
+                page_one = render(out_one_card, [one_entry], 'main')
+            self.assertIn('<td>1 / 1</td><td>low</td>', page_one)
+            self.assertIn('已参与排名', page_one)
 
     def test_uniform_gallery_schema_on_iqr_demotion(self):
         rows = [dict(s, qualified=True) for s in batch(3, 1)]

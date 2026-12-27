@@ -7,7 +7,7 @@
 3. 一个 PR 仅新增一个目录，例如 `submissions/alice_20261226T091703Z/`。名称为小写 GitHub 登录名、下划线、开始作画的 UTC 时间。只放最终 `pelican.html` 和 `metadata.json`，不附生成器、日志或测试截图。
 4. 在根目录运行 `python3 ppm.py`，收录检查必须通过。执行 `python3 check_submission.py --draft submissions/alice_20261226T091703Z`，换成自己的目录。首行是标题，其余是正文。
 5. 从个人 fork 提 PR 到 **klarkxy/pelicans-per-month:submissions**。保留模板标签，Spec、Version、Setup、Duration-ms 与文件一致。Method 和 Usage 分别写一行，说明实际调用方式/纯净隔离情况/是否视觉自查/计时范围、用量换算方式与缺项，并替换模板中的尖括号占位符。勾选原创与真实计量声明（`[x]` 或 `[X]` 均可）。标题严格为 `Pelican: <model> / <harness> / <effort>`。
-6. 非草稿投稿 PR 经 Submission CI 校验通过后会自动合入，CI 摘要会列出验收信息，正式统计与榜单在每日发布时自动重算（1 份纯净、14 项全过且计量完整的达标样本在有上游换算依据时即可按 `low` 档上榜；欢迎社区继续补样校准中位数并提升至 `medium` / `high`）。
+6. 非草稿投稿 PR 经 Submission CI 校验通过后会自动合入，CI 摘要会列出验收信息，正式统计与榜单在每日发布时自动重算（1 份纯净、14 项全过、计量完整且上游有可用换算依据的达标样本即可按 `low` 档上榜；欢迎社区继续补样校准中位数，提升本地样本档位至 `medium` / `high`，最终档位同时受离散度与上游置信度约束）。
 
 ## metadata.json 示例
 
