@@ -25,7 +25,7 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
 | 底层 CLI | 建议 `harness` ID | 纯净隔离分级 | 推荐原始日志 | `parse_usage.py` | 配方文件 |
 | --- | --- | --- | --- | --- | --- |
 | Claude Code | `claude-code` | 原生 `clean`（`--safe-mode` 保留登录态；勿用 `--bare`） | `--output-format json` / `stream-json` | 支持 | [claude.md](references/claude.md) |
-| Codex CLI | `codex-cli` | 条件 `clean`（须确认 `$CODEX_HOME/skills` 与 `~/.agents/skills` 无任何个人自定义技能，否则 `custom`） | `codex exec --json` | 支持 | [codex.md](references/codex.md) |
+| Codex CLI | `codex-cli` | 原生 `clean`（独立 `CODEX_HOME` + `skills.include_instructions=false` + `skills.bundled.enabled=false`，零挪动宿主机配置） | `codex exec --json` | 支持 | [codex.md](references/codex.md) |
 | Gemini CLI | `gemini-cli` | `clean`（`GEMINI_CLI_SYSTEM_SETTINGS_PATH` + `-e none`） | **`-o json`**（勿用 `stream-json`） | 支持 | [gemini.md](references/gemini.md) |
 | Antigravity CLI | `agy-cli` | 条件 `clean`（需核查 `~/.gemini/config/` 无生效自定义规则/插件/Hooks，否则 `custom`） | `--output-format json` / `stream-json` | 支持 | [agy.md](references/agy.md) |
 | OpenCode | `opencode` | 原生 `clean`（同时覆盖 `XDG_CONFIG_HOME` 与 `OPENCODE_CONFIG_DIR`） | `opencode run --format json` / `export` | 支持 | [opencode.md](references/opencode.md) |
