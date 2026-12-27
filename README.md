@@ -35,8 +35,8 @@
 | 最终交付 | 鹈鹕展览馆 | 正式月产量榜 |
 | --- | --- | --- |
 | 文件安全合规，但 0～13 项通过、计量缺失或非纯净环境（`setup: custom`） | 🎪 照常展出，并列出原因 | 不计入 |
-| 14 项全过、计量完整且为纯净隔离环境（`setup: clean`），但缺少可靠价格、样本不足或置信度仅低档 | 🎪 展出（可换算且达标样本 ≥ 3 的低置信度组合另列估算区） | 不计入 |
-| 14 项全过、计量完整且为纯净隔离环境（`setup: clean`），有换算依据且最终置信度达中档或高档 | 🎪 展出 | 🏆 计入 |
+| 14 项全过、计量完整且为纯净隔离环境（`setup: clean`），但上游暂无订阅套餐或缺少可靠价格换算依据 | 🎪 展出 | 不计入 |
+| 14 项全过、计量完整且为纯净隔离环境（`setup: clean`），且上游有可靠换算依据 | 🎪 展出 | 🏆 计入（按样本/作者数与离散度如实标出 `low` / `medium` / `high`） |
 | 不安全、抄袭、外部模型代打或伪造 | 🚫 拒收或移除 | 不计入 |
 
 ## 30 秒投一只
@@ -49,7 +49,7 @@
 
 ## 榜单指标怎么读
 
-前往 **[月产量排行与鹈鹕展览馆](https://klarkxy.github.io/pelicans-per-month/)** 查看最新榜单与作品卡片，或在 [Actions → PPM](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml) 下载最新 `ppm-report`（含 `report.json` 与上游版本号）。首批样本不足时，正式榜留空。
+前往 **[月产量排行与鹈鹕展览馆](https://klarkxy.github.io/pelicans-per-month/)** 查看最新榜单与作品卡片，或在 [Actions → PPM](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml) 下载最新 `ppm-report`（含 `report.json` 与上游版本号）。单份纯净达标样本且上游有换算依据即可按 `low` 档上榜展示，欢迎继续补样校准中位数并提升置信度。
 
 | 指标 | 读法 |
 | --- | --- |
@@ -74,10 +74,10 @@
 线上页面顶部与 [PPM 发布工作流](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml) 的 `ppm-report` 产物均提供完整 `report.json`（含五个顶层列表）：
 
 - `works`：收录的全部作品及 14 项逐项验收结果与原因。
-- `ranked`：中、高置信度（高：≥10 份样本且 ≥3 位作者；中：≥5 份样本且 ≥2 位作者）的正式套餐估算。
-- `estimates`：低置信度（≥3 份样本且 ≥1 位作者，或降级后为低档）的参考估算。
-- `gallery`：仅存作品 ID 字符串（验收未全过、计量不完整、非纯净环境 `setup: custom`，或所属分组达标样本不足 3 份的作品）。
-- `skipped`：无法换算（缺分项价、非等比分档、无限额、带促销期限、无月费等）或因离散度过大（IQR 降级低于低档）而未出数的套餐组合及原因。
+- `ranked`：所有可换算组合的正式榜条目，按样本/作者数与离散度如实标注置信度（`high`：≥10 份样本且 ≥3 位作者；`medium`：≥5 份样本且 ≥2 位作者；`low`：≥1 份样本且 ≥1 位作者；`n ≥ 3` 且 `Q3 − Q1 > 50% × M` 时降一级，最低保留 `low` 档不移出榜单）。
+- `estimates`：保留为空列表以保持数据结构向后兼容。
+- `gallery`：仅存作品 ID 字符串（验收未全过、计量不完整或非纯净环境 `setup: custom` 的作品）。
+- `skipped`：无法换算（缺订阅套餐、缺分项价、非等比分档、无限额、带促销期限、无月费或可用样本均含无价缓存写等）而未出数的套餐组合及原因。
 
 完整计数、缓存 Token 归一化与换算公式见 [SPEC.md](SPEC.md)。
 

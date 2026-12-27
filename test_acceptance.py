@@ -306,11 +306,11 @@ class AcceptanceTests(unittest.TestCase):
             plans = {'test': [dict(P, plan_id='example', plan_name='Example Plan')]}
             with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
                 out = report(rows, None)
-            # custom samples cannot raise n from 4 -> 6 to enter ranked, nor shift medians
-            self.assertEqual(out['ranked'], [])
-            self.assertEqual(len(out['estimates']), 1)
-            est = out['estimates'][0]
-            self.assertEqual((est['n'], est['authors'], est['confidence'], est['ppm'], est['pph']),
+            # custom samples cannot raise n from 4 -> 6 to reach medium, nor shift medians
+            self.assertEqual(out['estimates'], [])
+            self.assertEqual(len(out['ranked']), 1)
+            row = out['ranked'][0]
+            self.assertEqual((row['n'], row['authors'], row['confidence'], row['ppm'], row['pph']),
                              (4, 2, 'low', 245, 3600.0))
             self.assertEqual(len(out['works']), 6)
             self.assertEqual(set(out['gallery']), {'carol_20261226T150005Z', 'dave_20261226T150006Z'})
@@ -331,10 +331,13 @@ class AcceptanceTests(unittest.TestCase):
             ranked = report(rows, None)['ranked']
             self.assertEqual(len(ranked), 1)
             self.assertEqual(ranked[0]['plan_name'], 'Example Plan')
+            self.assertEqual(ranked[0]['confidence'], 'medium')
             rows[0].update(qualified=False)
             out = report(rows, None)
-            self.assertFalse(out['ranked'])
-            self.assertEqual(out['estimates'][0]['n'], 4)
+            self.assertEqual(out['estimates'], [])
+            self.assertEqual(len(out['ranked']), 1)
+            self.assertEqual(out['ranked'][0]['n'], 4)
+            self.assertEqual(out['ranked'][0]['confidence'], 'low')
             self.assertEqual(len(out['works']), 5)
             self.assertEqual(out['gallery'], ['0'])
 

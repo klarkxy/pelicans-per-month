@@ -61,11 +61,20 @@ class Tests(unittest.TestCase):
         self.assertEqual(q_large['ppm'], 25)
 
     def test_levels(self):
-        for n, k, t in [(2, 2, 0), (3, 1, 1), (5, 1, 1), (5, 2, 2), (10, 2, 2), (10, 3, 3)]:
+        for n, k, t in [(0, 1, 0), (1, 1, 1), (2, 2, 1), (3, 1, 1), (4, 2, 1),
+                        (5, 1, 1), (5, 2, 2), (10, 2, 2), (10, 3, 3)]:
             self.assertEqual(confidence(batch(n, k), [1] * n), t)
+        # IQR demotes high->medium, medium->low, and floors at low(1)
+        self.assertEqual(confidence(batch(10, 3), [1, 1, 1, 1, 2, 2, 10, 10, 10, 10]), 2)
         self.assertEqual(confidence(batch(), [1, 1, 2, 3, 3]), 1)
         self.assertEqual(confidence(batch(), [1, 1, 2, 2, 2]), 2)
-        self.assertFalse(estimate(batch(), dict(P, confidence='low'), C, R)['ranked'])
+        self.assertEqual(confidence(batch(3, 1), [1, 1, 100]), 1)
+        single = estimate(batch(1, 1), P, C, R)
+        self.assertEqual((single['n'], single['authors'], single['confidence'], single['ranked']),
+                         (1, 1, 'low', True))
+        self.assertEqual((single['ppm'], single['per_usd'], single['pph']), (245, 12.25, 3600.0))
+        low_up = estimate(batch(), dict(P, confidence='low'), C, R)
+        self.assertEqual((low_up['confidence'], low_up['ranked']), ('low', True))
 
     def test_refuse_unknown(self):
         for key in [dict(workload='measured'), dict(unmetered='true'), dict(promo_until='2026-12-31')]:
@@ -141,7 +150,7 @@ class Tests(unittest.TestCase):
                 list(samples(root))
 
     def test_custom_setup_excluded_from_report(self):
-        # Even if marked qualified=True directly, setup='custom' or missing 'setup' cannot enter ranked/estimates
+        # Even if marked qualified=True directly, setup='custom' or missing 'setup' cannot enter ranked or raise confidence
         clean_rows = [dict(s, qualified=True) for s in batch(4, 2)]
         missing_setup = {k: v for k, v in dict(batch(1)[0], author='4', sample='missing_setup_0',
                                                qualified=True, reasons=[]).items() if k != 'setup'}
@@ -153,30 +162,42 @@ class Tests(unittest.TestCase):
         plans = {'test': [dict(P, plan_id='p1', plan_name='Plan One')]}
         with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
             out = report(clean_rows + custom_rows, None)
-        self.assertEqual(out['ranked'], [])
-        self.assertEqual(len(out['estimates']), 1)
-        self.assertEqual(out['estimates'][0]['n'], 4)
-        self.assertEqual(out['estimates'][0]['authors'], 2)
+        self.assertEqual(out['estimates'], [])
+        self.assertEqual(len(out['ranked']), 1)
+        self.assertEqual(out['ranked'][0]['n'], 4)
+        self.assertEqual(out['ranked'][0]['authors'], 2)
+        self.assertEqual(out['ranked'][0]['confidence'], 'low')
         self.assertEqual(len(out['works']), 7)
         self.assertEqual(set(out['gallery']), {'custom_0', 'custom_1', 'missing_setup_0'})
 
+        # Single clean sample ranks as low (1/1), whereas custom/missing setup stay in gallery
+        one_clean = [dict(batch(1, 1)[0], qualified=True)]
+        with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
+            out_one = report(one_clean + custom_rows, None)
+        self.assertEqual(out_one['estimates'], [])
+        self.assertEqual(len(out_one['ranked']), 1)
+        self.assertEqual((out_one['ranked'][0]['n'], out_one['ranked'][0]['authors'], out_one['ranked'][0]['confidence']),
+                         (1, 1, 'low'))
+        self.assertEqual(set(out_one['gallery']), {'custom_0', 'custom_1', 'missing_setup_0'})
+
     def test_uniform_gallery_schema_on_iqr_demotion(self):
         rows = [dict(s, qualified=True) for s in batch(3, 1)]
-        rows[2]['usage']['output'] = 10000  # high variance -> demotes low(1) to gallery(0)
+        rows[2]['usage']['output'] = 10000  # high variance -> floors at low(1) and stays ranked
         unqual = dict(batch(1)[0], sample='unqual_0', qualified=False)
-        small = [dict(batch(1)[0], sample='small_0', model='other', qualified=True)]
+        no_sub = [dict(batch(1)[0], sample='no_sub_0', model='other', qualified=True)]
         plans = {'test': [dict(P, plan_id='example', plan_name='Example Plan')]}
         with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
-            out = report(rows + [unqual] + small, None)
-        self.assertEqual(out['ranked'], [])
+            out = report(rows + [unqual] + no_sub, None)
         self.assertEqual(out['estimates'], [])
+        self.assertEqual(len(out['ranked']), 1)
+        self.assertEqual((out['ranked'][0]['plan'], out['ranked'][0]['plan_name'], out['ranked'][0]['confidence'],
+                          out['ranked'][0]['n'], out['ranked'][0]['authors']),
+                         ('example', 'Example Plan', 'low', 3, 1))
         self.assertTrue(all(isinstance(item, str) for item in out['gallery']))
-        self.assertEqual(set(out['gallery']), {'unqual_0', 'small_0'})
+        self.assertEqual(set(out['gallery']), {'unqual_0'})
         self.assertEqual(len(out['skipped']), 1)
-        skipped = out['skipped'][0]
-        self.assertEqual(skipped['plan'], 'example')
-        self.assertEqual(skipped['plan_name'], 'Example Plan')
-        self.assertIn('demoted', skipped['reason'])
+        self.assertEqual(out['skipped'][0]['group'], ('other', 'cli', 'high'))
+        self.assertEqual(out['skipped'][0]['reason'], 'no subscription')
 
     def test_upstream_patterns_and_scale_invariant_dedup(self):
         conventions = {
@@ -305,11 +326,11 @@ class Tests(unittest.TestCase):
         self.assertEqual(r['n'], 4)
         self.assertEqual(r['authors'], 2)
         self.assertEqual(r['confidence'], 'low')
-        self.assertFalse(r['ranked'])
+        self.assertTrue(r['ranked'])
         self.assertEqual(r['ppm'], 245)
         self.assertEqual(r['pph'], 3600.0)
 
-        # Filtering updates authors accurately in report()
+        # Filtering updates authors accurately in report() and still enters ranked
         rows = [dict(s, qualified=True) for s in batch(6, 2)]
         # Make author '0' have 4 clean samples and author '1' have 2 poisoned samples
         for s in rows:
@@ -321,26 +342,39 @@ class Tests(unittest.TestCase):
         plans = {'test': [dict(P, plan_id='p1', plan_name='Plan One')]}
         with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
             out = report(rows, None)
-        self.assertEqual(len(out['estimates']), 1)
-        self.assertEqual(out['estimates'][0]['n'], 4)
-        self.assertEqual(out['estimates'][0]['authors'], 1)
-        self.assertEqual(out['estimates'][0]['plan_name'], 'Plan One')
+        self.assertEqual(out['estimates'], [])
+        self.assertEqual(len(out['ranked']), 1)
+        self.assertEqual(out['ranked'][0]['n'], 4)
+        self.assertEqual(out['ranked'][0]['authors'], 1)
+        self.assertEqual(out['ranked'][0]['confidence'], 'low')
+        self.assertEqual(out['ranked'][0]['plan_name'], 'Plan One')
 
-        # Fewer than 3 usable samples left -> ValueError('unpriced cache writes') + filtered n/authors in report()
-        b_small = [dict(s, qualified=True) for s in batch(4, 2)]
-        b_small[0]['author'] = '0'
-        b_small[1]['author'] = '0'
-        b_small[2]['author'] = '1'
-        b_small[3]['author'] = '1'
-        b_small[2]['usage']['cache_write'] = 1
-        b_small[3]['usage']['cache_write'] = 1
+        # Even 1 remaining cache_write == 0 sample still ranks cleanly
+        b_one_left = [dict(s, qualified=True) for s in batch(2, 2)]
+        b_one_left[1]['usage']['cache_write'] = 10
+        r_one = estimate(b_one_left, P, C, R)
+        self.assertEqual((r_one['n'], r_one['authors'], r_one['confidence'], r_one['ranked']),
+                         (1, 1, 'low', True))
+        self.assertEqual(r_one['samples'], ['0'])
+
+        # 0 usable samples left -> ValueError('unpriced cache writes') + n=0, authors=0 in report()
+        b_small = [dict(s, qualified=True) for s in batch(2, 2)]
+        b_small[0]['usage']['cache_write'] = 1
+        b_small[1]['usage']['cache_write'] = 1
         with self.assertRaisesRegex(ValueError, 'unpriced cache writes'):
             estimate(b_small, P, C, R)
         with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {'test': R})):
             out_skip = report(b_small, None)
+        self.assertEqual(out_skip['ranked'], [])
         self.assertEqual(out_skip['skipped'][0]['reason'], 'unpriced cache writes')
-        self.assertEqual(out_skip['skipped'][0]['n'], 2)
-        self.assertEqual(out_skip['skipped'][0]['authors'], 1)
+        self.assertEqual(out_skip['skipped'][0]['n'], 0)
+        self.assertEqual(out_skip['skipped'][0]['authors'], 0)
+
+        # Single sample with cache_write > 0 skips with 'unpriced cache writes'
+        b_single_cw = [dict(batch(1, 1)[0], qualified=True)]
+        b_single_cw[0]['usage']['cache_write'] = 5
+        with self.assertRaisesRegex(ValueError, 'unpriced cache writes'):
+            estimate(b_single_cw, P, C, R)
 
         # When write weight w[2] > 0, cache_write samples are kept and priced
         c_anth = {'anthropicTokenMix': dict(cache=.97, cacheWrite=.025, output=.005)}
@@ -416,7 +450,13 @@ class Tests(unittest.TestCase):
                 self.assertIn('PPM v1 /', page)
                 self.assertIn("img-src 'self' data:", page)
                 self.assertIn('理论跨套餐映射', page)
+                self.assertIn('medium（5 份 / 2 作者）', page)
                 self.assertNotIn('旧版', page)
+
+                # Empty leaderboard fallback mentions single-sample threshold
+                page_empty = render(dict(ranked=[], estimates=[], skipped=[]), [], 'main')
+                self.assertIn('只需 1 份纯净环境', page_empty)
+                self.assertIn('置信度档位会如实标出', page_empty)
 
                 # Backward-compatible 3-arg call (preview_dir=None)
                 page_inline = render(rep, [entry], 'abc123')
