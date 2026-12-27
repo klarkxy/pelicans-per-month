@@ -220,7 +220,11 @@ def estimate(batch,plan,c,rates):
                   workload=plan['workload'], weights=w, data_date=plan['data_date'])
     if level >= 1:
         ppm_f = quota_f*dot(load_f,w_f)/median(costs)
-        result.update(ppm=math.floor(ppm_f), per_usd=round(float(ppm_f/fee_f),3),
+        # Preserve exact rates for multi-subscription and time projections.
+        speed = Fraction(3600000) / median([Fraction(s['duration_ms']) for s in usable])
+        result.update(ppm_ratio=[str(ppm_f.numerator), str(ppm_f.denominator)],
+                      speed_ratio=[str(speed.numerator), str(speed.denominator)],
+                      ppm=math.floor(ppm_f), per_usd=round(float(ppm_f/fee_f),3),
                       pph=round(3600000/median(s['duration_ms'] for s in usable),3))
     return result
 
