@@ -73,23 +73,37 @@ for f in prompt.txt TASK.md acceptance.py ppm.py; do
   [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
 done
 
-# 独立 CODEX_HOME 必须放在 $TMPDIR 之外（例如 $XDG_CACHE_HOME 或 $HOME/.cache 下）
-CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}"
-mkdir -p "$CACHE_ROOT" || exit 1
-ISOLATED_CODEX_HOME="$(mktemp -d "$CACHE_ROOT/ppm-codex-home-XXXXXX")" || exit 1
-cleanup_codex_home() { rm -rf "$ISOLATED_CODEX_HOME"; }
-trap cleanup_codex_home EXIT
-
-SRC_AUTH="${CODEX_HOME:-$HOME/.codex}/auth.json"
-if [ -f "$SRC_AUTH" ]; then
-  cp "$SRC_AUTH" "$ISOLATED_CODEX_HOME/auth.json" || exit 1
-else
-  echo "未找到 $SRC_AUTH；若宿主机使用系统钥匙串，请先在独立目录执行：" >&2
-  echo "  CODEX_HOME=\"$ISOLATED_CODEX_HOME\" codex -c 'cli_auth_credentials_store=\"file\"' login" >&2
-  exit 1
-fi
-
 (
+  # 独立 CODEX_HOME 必须放在 $TMPDIR 之外，并在专用子 Shell 内创建与清理，避免污染调用方 trap
+  TMP_REAL="$(cd "${TMPDIR:-/tmp}" && pwd -P)" || exit 1
+  CACHE_CANDIDATE="${XDG_CACHE_HOME:-$HOME/.cache}"
+  mkdir -p "$CACHE_CANDIDATE" || exit 1
+  CACHE_ROOT="$(cd "$CACHE_CANDIDATE" && pwd -P)" || exit 1
+  case "$CACHE_ROOT/" in
+    "$TMP_REAL"/*)
+      mkdir -p "$HOME/.cache" || exit 1
+      CACHE_ROOT="$(cd "$HOME/.cache" && pwd -P)" || exit 1
+      case "$CACHE_ROOT/" in
+        "$TMP_REAL"/*)
+          echo "缓存目录 $CACHE_ROOT 仍位于临时目录 $TMP_REAL 内，请改用其外部目录" >&2
+          exit 1
+          ;;
+      esac
+      ;;
+  esac
+
+  ISOLATED_CODEX_HOME="$(mktemp -d "$CACHE_ROOT/ppm-codex-home-XXXXXX")" || exit 1
+  ISOLATED_CODEX_HOME="$(cd "$ISOLATED_CODEX_HOME" && pwd -P)" || exit 1
+  trap 'rm -rf "$ISOLATED_CODEX_HOME"' EXIT
+
+  SRC_AUTH="${CODEX_HOME:-$HOME/.codex}/auth.json"
+  if [ -f "$SRC_AUTH" ]; then
+    cp "$SRC_AUTH" "$ISOLATED_CODEX_HOME/auth.json" || exit 1
+  else
+    # 宿主机使用系统钥匙串而无 auth.json 时，直接在本次独立目录完成一次登录并随本次运行自动清理
+    CODEX_HOME="$ISOLATED_CODEX_HOME" codex -c 'cli_auth_credentials_store="file"' login || exit 1
+  fi
+
   cd "$RUN_DIR" || exit 1
   unset OLDPWD
   CODEX_HOME="$ISOLATED_CODEX_HOME" codex exec \
@@ -137,10 +151,23 @@ foreach ($f in @("prompt.txt", "TASK.md", "acceptance.py", "ppm.py")) {
   if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "缺少 $p" }
 }
 
-# 独立 CODEX_HOME 必须放在 %TEMP% 之外（例如 $env:LOCALAPPDATA 下），避免辅助二进制路径警告
+# 独立 CODEX_HOME 必须放在 %TEMP% 之外（默认 $env:LOCALAPPDATA，回退 $HOME\.cache），避免辅助二进制路径警告
+$TempReal = (Resolve-Path -LiteralPath ([System.IO.Path]::GetTempPath())).Path.TrimEnd('\') + '\'
+$CacheCandidate = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $HOME ".cache" }
+New-Item -ItemType Directory -Force -Path $CacheCandidate | Out-Null
+$CacheRoot = (Resolve-Path -LiteralPath $CacheCandidate).Path.TrimEnd('\')
+if (($CacheRoot + '\').StartsWith($TempReal, [System.StringComparison]::OrdinalIgnoreCase)) {
+  $FallbackRoot = Join-Path $HOME ".cache"
+  New-Item -ItemType Directory -Force -Path $FallbackRoot | Out-Null
+  $CacheRoot = (Resolve-Path -LiteralPath $FallbackRoot).Path.TrimEnd('\')
+  if (($CacheRoot + '\').StartsWith($TempReal, [System.StringComparison]::OrdinalIgnoreCase)) {
+    throw "缓存目录 $CacheRoot 仍位于系统临时目录 $TempReal 内，请改用其外部目录"
+  }
+}
+
 $BaseCodexHome     = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME ".codex" }
 $SrcAuth           = Join-Path $BaseCodexHome "auth.json"
-$IsolatedCodexHome = Join-Path $env:LOCALAPPDATA ("ppm-codex-home-" + [guid]::NewGuid().ToString("N"))
+$IsolatedCodexHome = Join-Path $CacheRoot ("ppm-codex-home-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Force -Path $IsolatedCodexHome | Out-Null
 
 $pushed            = $false
@@ -148,13 +175,15 @@ $prevCodexHome     = $env:CODEX_HOME
 $prevOutEnc        = $OutputEncoding
 $prevConsoleOutEnc = [Console]::OutputEncoding
 try {
+  $env:CODEX_HOME = $IsolatedCodexHome
   if (Test-Path -LiteralPath $SrcAuth -PathType Leaf) {
     Copy-Item -LiteralPath $SrcAuth -Destination (Join-Path $IsolatedCodexHome "auth.json") -Force
   } else {
-    throw "未找到 $SrcAuth；若宿主机使用系统钥匙串，请先在独立目录执行: `$env:CODEX_HOME='$IsolatedCodexHome'; codex -c 'cli_auth_credentials_store=`"file`"' login"
+    # 宿主机使用系统凭据管理器而无 auth.json 时，在 try/finally 保护下于本次独立目录完成一次登录
+    codex -c 'cli_auth_credentials_store="file"' login
+    if ($LASTEXITCODE -ne 0) { throw "独立目录 codex login 失败（退出码 $LASTEXITCODE）" }
   }
 
-  $env:CODEX_HOME = $IsolatedCodexHome
   $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
   $OutputEncoding = $utf8NoBom
   [Console]::OutputEncoding = $utf8NoBom
@@ -188,7 +217,16 @@ try {
   if ($null -eq $prevCodexHome) { Remove-Item Env:CODEX_HOME -ErrorAction SilentlyContinue } else { $env:CODEX_HOME = $prevCodexHome }
   $OutputEncoding = $prevOutEnc
   [Console]::OutputEncoding = $prevConsoleOutEnc
-  Remove-Item -LiteralPath $IsolatedCodexHome -Recurse -Force -ErrorAction SilentlyContinue
+  for ($attempt = 1; $attempt -le 3 -and (Test-Path -LiteralPath $IsolatedCodexHome); $attempt++) {
+    try {
+      Remove-Item -LiteralPath $IsolatedCodexHome -Recurse -Force -ErrorAction Stop
+    } catch {
+      if ($attempt -lt 3) { Start-Sleep -Milliseconds 300 }
+    }
+  }
+  if (Test-Path -LiteralPath $IsolatedCodexHome) {
+    Write-Warning "未能删除临时 CODEX_HOME，请手动清理其中凭据文件: $IsolatedCodexHome"
+  }
 }
 ```
 
