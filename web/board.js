@@ -1,0 +1,344 @@
+import { init, use } from 'echarts/core'
+import { GridComponent } from 'echarts/components'
+import { LineChart, ScatterChart } from 'echarts/charts'
+import { CanvasRenderer } from 'echarts/renderers'
+import {
+  $,
+  esc,
+  icons,
+  icon,
+  fmt,
+  model,
+  unique,
+  opts,
+  drawer,
+  reduce,
+  share,
+  usd,
+  label,
+} from './ui.js'
+import { key, cents, value, points, shares } from './model.js'
+use([GridComponent, LineChart, ScatterChart, CanvasRenderer])
+const colors = [
+  '#d7501f',
+  '#137867',
+  '#365ec1',
+  '#a44883',
+  '#a06c09',
+  '#4e879c',
+  '#6136ad',
+  '#557229',
+]
+const positive = (v, max) =>
+  Number.isFinite(v) && v > 0 && v <= max ? v : null
+export function board(data, detail, compare, config) {
+  const root = $('board')
+  if (!data.length) {
+    root.textContent = '还没有可换算的组合，先去展览馆看看吧。'
+    return
+  }
+  const efforts = unique(['high', ...data.map((r) => r.group[2])])
+  const ids = unique(data.map(key))
+  const defaults = {
+    axis: 'price',
+    effort: 'high',
+    multi: true,
+    budget: null,
+    minutes: null,
+    selection: null,
+  }
+  let state = { ...defaults }
+  if (config) {
+    if (config.axis === 'time') state.axis = 'time'
+    if (efforts.includes(config.effort)) state.effort = config.effort
+    state.multi = config.multi !== false
+    state.budget = positive(Math.round(config.budget), 10000000)
+    state.minutes = positive(Math.round(config.minutes), 44640)
+    if (Array.isArray(config.selection))
+      state.selection = ids.filter((k) => config.selection.includes(k))
+  }
+  root.innerHTML = `<div class="line"><h2>生产力排行榜</h2>
+ <div class="row"><button id="reset" title="恢复默认" aria-label="恢复默认">${icon('rotate-ccw')}</button><button id="share" aria-label="分享排行榜">${icon('share-2')}</button>
+ <button class="btn" id="edit">${icon('plus')} 比较对象</button></div></div>
+ <div class="panel"><div class="line controls"><div class="row"><label>思考档 <select id="effort">${opts(
+   efforts.map((v) => [v, v[0].toUpperCase() + v.slice(1)]),
+   state.effort,
+ )}</select></label>
+ <button class="btn" id="limits">${icon('sliders-horizontal')} 条件</button></div>
+ <div class="switch"><button id="price">价格 $</button><button id="time">时间 h</button></div></div>
+ <p id="conditions"></p>
+ <div class="plot"><div><div id="chart" role="img" aria-label="鹈鹕产量曲线"></div>
+ <input id="scrub" type="range" aria-label="移动排名游标" min="0" step="1"></div>
+ <aside><div class="line"><b id="cursor"></b><small>累计产量 · 只</small></div><div id="legend"></div></aside></div>
+ <div class="line below"><small id="hint"></small><button id="toTable">在自由比较中打开 ${icon('arrow-up-right')}</button></div></div>
+ <details><summary>这些数字怎么算？</summary><p>每条线是一个套餐、模型和客户端组合。按独占额度理论换算，含调试返工，不计限速。多份订阅仅叠加额度，按整数份购买，速度始终按单实例计算。时间轴以 30 天为窗口，不模拟刷新。相同速度会重叠，可在图例中点选查看样本。思考档按原名匹配，不代表模型能力相同。不同组合共享的额度不能相加。</p></details>`
+  const chart = init($('chart'), null, {
+    renderer: 'canvas',
+    devicePixelRatio: Math.min(devicePixelRatio, 2),
+  })
+  let rows = [],
+    max,
+    x,
+    frame,
+    stale = false,
+    roll
+  const displayed = new Map()
+  const isPrice = () => state.axis === 'price'
+  const unit = (n) => (isPrice() ? usd(n) : fmt(n / 60) + ' h')
+  const available = () => data.filter((r) => r.group[2] === state.effort)
+  const color = (r) => colors[ids.indexOf(key(r)) % colors.length]
+  const slider = $('scrub')
+  const labelAt = (r, n) =>
+    isPrice() && !state.multi && n < cents(r) ? '—' : fmt(value(r, n, state))
+  function move(n, tween = false) {
+    cancelAnimationFrame(roll)
+    x = Math.min(max, Math.max(0, Math.round(n)))
+    slider.value = x
+    $('cursor').textContent = unit(x)
+    slider.setAttribute('aria-valuetext', unit(x))
+    $('chart').style.visibility = rows.length ? 'visible' : 'hidden'
+    slider.disabled = !rows.length
+    if (!rows.length) return
+    const sorted = rows
+      .map((r, i) => ({ i, v: value(r, x, state) }))
+      .sort((a, b) => b.v - a.v)
+    let place = 1
+    sorted.forEach(({ i, v }, index) => {
+      if (index && v !== sorted[index - 1].v) place = index + 1
+      const item = $('legend').children[i]
+      item.style.transform = 'translateY(' + index * 100 + '%)'
+      item.querySelector('small').textContent = place
+      if (!tween || reduce.matches)
+        item.querySelector('b').textContent = labelAt(rows[i], x)
+    })
+    const from = rows.map((r) => displayed.get(key(r)) ?? 0)
+    const to = rows.map((r) => value(r, x, state))
+    rows.forEach((r, i) => displayed.set(key(r), to[i]))
+    if (tween && !reduce.matches) {
+      const start = performance.now()
+      const tick = (now) => {
+        const t = Math.min(1, Math.max(0, (now - start) / 300))
+        rows.forEach((r, i) => {
+          const target = labelAt(r, x)
+          $('legend').children[i].querySelector('b').textContent =
+            t === 1 || target === '—'
+              ? target
+              : fmt(Math.round(to[i] + (from[i] - to[i]) * (1 - t) ** 3))
+        })
+        if (t < 1) roll = requestAnimationFrame(tick)
+      }
+      tick(start)
+    }
+    const left = chart.convertToPixel({ xAxisIndex: 0 }, x)
+    $('chart').style.setProperty('--cursor', left + 'px')
+  }
+  function draw(reset = false) {
+    cancelAnimationFrame(frame)
+    rows = available().filter(
+      (r) => !state.selection || state.selection.includes(key(r)),
+    )
+    const price = isPrice(),
+      dots = price && !state.multi
+    max = price
+      ? Math.max(
+          dots ? 20000 : 50000,
+          ...rows.map((r) => cents(r) * (dots ? 1 : 2)),
+        )
+      : 43200
+    slider.max = max
+    $('price').setAttribute('aria-pressed', price)
+    $('time').setAttribute('aria-pressed', !price)
+    $('effort').value = state.effort
+    $('toTable').disabled = !rows.length
+    $('conditions').textContent =
+      (state.multi ? '整份叠加' : '单份订阅') +
+      ' · ' +
+      (price
+        ? state.minutes
+          ? fmt(state.minutes / 60) + ' 小时上限'
+          : '不限工作时间'
+        : state.budget
+          ? usd(state.budget) + ' 预算'
+          : '每种套餐各一份') +
+      ' · ' +
+      rows.length +
+      ' 个组合'
+    $('hint').textContent =
+      '拖动游标看排名，点击图例看作品 · ' +
+      (rows.every((r) => r.confidence === 'low')
+        ? '当前均为低置信度'
+        : '置信度见详情')
+    $('legend').innerHTML =
+      rows
+        .map(
+          (r, i) =>
+            `<button data-i="${i}" style="--ink:${color(r)}" title="${esc(label(r))}"><small></small><span>${esc(r.plan_name)}<em>${esc(model(r.group[0]) + ' · ' + r.group[1])}</em></span><b></b></button>`,
+        )
+        .join('') || '<p>没有匹配组合，请更换思考档或添加比较对象。</p>'
+    $('legend').style.height = Math.max(2, rows.length) * 56 + 'px'
+    chart.setOption(
+      {
+        animation: !reduce.matches,
+        animationDuration: 650,
+        animationDurationUpdate: 360,
+        animationEasingUpdate: 'cubicOut',
+        grid: { left: 49, right: 20, top: 34, bottom: 32 },
+        xAxis: {
+          type: 'value',
+          min: 0,
+          max,
+          splitNumber: chart.getWidth() < 500 ? 3 : 5,
+          axisLabel: { formatter: unit, hideOverlap: true },
+          splitLine: { show: false },
+          axisLine: { lineStyle: { color: '#696e73' } },
+        },
+        yAxis: {
+          type: 'value',
+          min: 0,
+          name: '只',
+          nameTextStyle: { align: 'right' },
+          axisLabel: { formatter: (n) => (n >= 1000 ? n / 1000 + 'k' : n) },
+          splitLine: { lineStyle: { color: '#e6e3d9', type: 'dashed' } },
+        },
+        series: rows.map((r) => ({
+          id: key(r),
+          name: label(r),
+          type: dots ? 'scatter' : 'line',
+          step: price ? 'end' : false,
+          data: points(r, max, state),
+          showSymbol: false,
+          symbolSize: 14,
+          itemStyle: { color: color(r) },
+          lineStyle: { width: 3 },
+          emphasis: { focus: 'series' },
+          endLabel: { show: false },
+        })),
+      },
+      { replaceMerge: ['series'] },
+    )
+    move(reset || x == null ? (price ? 20000 : 9600) : x, true)
+  }
+  function schedule(n) {
+    cancelAnimationFrame(frame)
+    frame = requestAnimationFrame(() => move(n))
+  }
+  slider.oninput = () => schedule(+slider.value)
+  $('chart').onpointermove = (e) => {
+    if (e.pointerType === 'touch' && !e.buttons) return
+    schedule(
+      chart.convertFromPixel(
+        { xAxisIndex: 0 },
+        e.clientX - $('chart').getBoundingClientRect().left,
+      ),
+    )
+  }
+  $('chart').onpointerdown = $('chart').onpointermove
+  chart.on('click', (e) => {
+    const r = rows.find((r) => key(r) === e.seriesId)
+    if (r) detail(r)
+  })
+  $('legend').onclick = (e) => {
+    const b = e.target.closest('button')
+    if (b) detail(rows[b.dataset.i])
+  }
+  $('legend').onpointerover = (e) => {
+    const b = e.target.closest('button')
+    if (b)
+      chart.dispatchAction({
+        type: 'highlight',
+        seriesId: key(rows[b.dataset.i]),
+      })
+  }
+  $('legend').onpointerout = () => chart.dispatchAction({ type: 'downplay' })
+  $('effort').onchange = (e) => {
+    state.effort = e.target.value
+    draw()
+  }
+  for (const axis of ['price', 'time'])
+    $(axis).onclick = () => {
+      state.axis = axis
+      draw(true)
+    }
+  $('reset').onclick = () => {
+    state = { ...defaults }
+    draw(true)
+  }
+  $('share').onclick = () => share('rank', { ...state, x })
+  $('toTable').onclick = () =>
+    compare(
+      rows.map((r) => ({
+        r,
+        count: state.multi
+          ? shares(r, isPrice() ? x : (state.budget ?? cents(r)))
+          : Number((isPrice() ? x : (state.budget ?? cents(r))) >= cents(r)),
+      })),
+    )
+  $('edit').onclick = () => {
+    const list = available()
+    drawer(
+      '比较对象',
+      list
+        .map(
+          (r, i) =>
+            `<label class="choice"><input type="checkbox" value="${i}" ${rows.includes(r) ? 'checked' : ''}> ${esc(label(r))}</label>`,
+        )
+        .join('') +
+        '<button class="btn" id="all">全选</button> <button class="btn primary" id="apply">应用</button>',
+    )
+    $('all').onclick = () =>
+      $('content')
+        .querySelectorAll('input')
+        .forEach((b) => (b.checked = true))
+    $('apply').onclick = () => {
+      const chosen = [...$('content').querySelectorAll(':checked')].map((b) =>
+        key(list[b.value]),
+      )
+      state.selection = chosen.length === list.length ? null : chosen
+      $('drawer').close()
+      draw()
+    }
+  }
+  $('limits').onclick = () => {
+    const price = isPrice()
+    drawer(
+      '比较条件',
+      `<label class="choice"><input type="checkbox" id="multi" ${state.multi ? 'checked' : ''}> 允许叠加多份订阅</label>
+  <label>${price ? '每月工作时间上限（小时）' : '每月预算（美元）'}<input type="number" min="0.01" step="0.01" id="limit" placeholder="${price ? '不限制' : '每种各一份'}" value="${price ? state.minutes / 60 || '' : state.budget / 100 || ''}"></label>
+  <p>留空可取消限制。多份额度按单实例速度消耗。</p><button class="btn primary" id="apply">应用</button>`,
+    )
+    $('apply').onclick = () => {
+      const input = $('limit')
+      input.max = price ? 744 : 100000
+      if (!input.reportValidity()) return
+      state.multi = $('multi').checked
+      state[price ? 'minutes' : 'budget'] =
+        Math.round(+input.value * (price ? 60 : 100)) || null
+      $('drawer').close()
+      draw()
+    }
+  }
+  function resize() {
+    if (stale || !$('chart').clientWidth) return
+    if (
+      chart.getWidth() === $('chart').clientWidth &&
+      chart.getHeight() === $('chart').clientHeight
+    )
+      return
+    chart.resize()
+    move(x)
+  }
+  const observer = new ResizeObserver(resize)
+  observer.observe($('chart'))
+  draw(true)
+  if (Number.isFinite(config?.x)) move(config.x)
+  return {
+    resize,
+    dispose() {
+      stale = true
+      observer.disconnect()
+      cancelAnimationFrame(frame)
+      cancelAnimationFrame(roll)
+      chart.dispose()
+    },
+  }
+}
