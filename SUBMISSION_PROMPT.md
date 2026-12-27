@@ -26,5 +26,5 @@
    - 纯净启动与计时：记录 UTC 开始时间（YYYYMMDDTHHMMSSZ）与单调时钟，以配方中的纯净非交互命令在沙箱目录内启动单一独立会话（保留登录态、关闭个人全局规则/Skill/第三方 MCP/外挂子 Agent），将原始输出保存到沙箱外日志路径，会话结束即停表计算 duration_ms。
    - 自动解析用量：优先使用 skills/ppm-submit/scripts/parse_usage.py --harness <id> <raw_log> 按 SPEC.md 精确归一化四栏 Token（未知或不可分离的非 5 分钟缓存写填 null，不把未知填 0）；如实标注 setup（严格满足纯净隔离填 "clean"，否则填 "custom" 进展览馆）；model 尽量对齐上游 Fei-Craft/real-api-pricing 的 data/adopted.csv 中 served_model 列。
    - 原版复测与提 PR：使用仓库原版 acceptance.py 和 ppm.py 复测，确保 ppm.py 退出码为 0；在 origin/submissions 新建分支，仅提交 submissions/<login>_<UTC>/ 下的 pelican.html 与 metadata.json；用 check_submission.py --draft 生成标题与正文，如实写清 Method 与 Usage 并勾选 Original work，推送个人 fork 并向 klarkxy/pelicans-per-month:submissions 创建 PR（由 Submission CI 自动校验并合入，不手工合并）。
-3. 完成后向我汇报：作品目录路径、PR 链接、setup（clean / custom）、验收通过数与失败项、总耗时 duration_ms 与四项 usage 用量；不得声称通过即上榜。
+3. 完成后向我汇报：作品目录路径、PR 链接、setup（clean / custom）、验收通过数与失败项、总耗时 duration_ms 与四项 usage 用量；不得声称「通过即上榜」（还需纯净环境、计量完整且上游有换算依据，经每日发布后按 low / medium / high 档展示）。
 ```
