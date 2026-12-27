@@ -878,3 +878,89 @@ select {
     background: #f5efdf;
   }
 }
+.cache {
+  padding: 16px;
+  margin: 16px 0;
+  background: #fffdf8;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.cache b {
+  color: #166859;
+}
+.cache .line b {
+  font-size: 23px;
+}
+.cache dl,
+.mix-bar {
+  display: flex;
+}
+.mix-bar {
+  height: 9px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin: 16px 0 8px;
+}
+.cache dl > div {
+  flex: 1;
+}
+.cache dt {
+  font-size: 12px;
+  color: #555e69;
+}
+.cache dd {
+  font-weight: 650;
+  font-size: 14px;
+}
+.cache dt:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 4px;
+}
+.cache dt:before,
+.mix-bar i {
+  background: var(--part);
+}
+.cache dl > div:nth-child(1),
+.mix-bar i:nth-child(1) {
+  --part: #4861ab;
+}
+.cache dl > div:nth-child(2),
+.mix-bar i:nth-child(2) {
+  --part: #188776;
+}
+.cache dl > div:nth-child(3),
+.mix-bar i:nth-child(3) {
+  --part: #ae6c9b;
+}
+.cache dl > div:nth-child(4),
+.mix-bar i:nth-child(4) {
+  --part: #e47d32;
+}
+.quota {
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+  margin: 14px 0;
+}
+.quota > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  margin: 5px 0;
+  font-size: 14px;
+}
+@media (max-width: 380px) {
+  .cache dl {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .cache {
+    padding: 12px;
+  }
+}

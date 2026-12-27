@@ -12,6 +12,7 @@ import {
   reduce,
 } from './ui.js'
 import { sampleIndex } from './model.js'
+import { cacheInfo } from './cache.js'
 import { board } from './board.js'
 import { matrix } from './matrix.js'
 
@@ -160,7 +161,11 @@ function start(data) {
   $('close').onclick = () => $('drawer').close()
   $('drawer').onclose = () => $('content').replaceChildren()
   function work(s) {
-    drawer('作品详情', byId.get(s.sample)?.outerHTML || preview(s))
+    const plans = ranked.filter((r) => r.samples.includes(s.sample))
+    drawer(
+      '作品详情',
+      (byId.get(s.sample)?.outerHTML || preview(s)) + cacheInfo([s], plans),
+    )
   }
   function detail(r) {
     const samples = samplesFor(r)
@@ -171,7 +176,8 @@ function start(data) {
    <button class="btn primary" id="groupGallery">${icon('images')} 查看这组作品（${samples.length}）</button>
    <p>$${r.usd} / 月　·　${r.per_usd} 只/美元　·　${r.pph} 只/小时</p>
    <p>${r.n} 份样本 · ${r.authors} 位作者 · 置信度 ${esc(r.confidence)}</p>
-   <details><summary>查看换算依据</summary><p>月额度 ${fmt(r.monthly_tokens)} tokens · ${esc(r.workload)} 负载<br>输入、缓存读、缓存写、输出权重分别为 ${esc(r.weights.join(' / '))}<br>数据日期 ${esc(r.data_date)}</p>
+   ${cacheInfo(samples, [r])}
+   <details><summary>查看换算依据</summary><p>${esc(r.workload)} 负载<br>输入、缓存读、缓存写、输出权重分别为 ${esc(r.weights.join(' / '))}<br>数据日期 ${esc(r.data_date)}</p>
    <a href="${repo}/blob/main/SPEC.md">完整公式 ↗</a></details>
    ${samples.map((s) => byId.get(s.sample)?.outerHTML || preview(s)).join('')}`,
     )

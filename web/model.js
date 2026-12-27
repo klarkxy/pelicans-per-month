@@ -68,3 +68,28 @@ export function sampleIndex(rows) {
   }
   return index
 }
+
+// Disjoint input categories. Pool token counts before computing shares.
+export function usageProfile(samples){
+ const fields=['input','cache_read','cache_write','output']
+ const counts=fields.map(k=>{
+   if(!samples.length||samples.some(s=>!Number.isFinite(s.usage[k])))return null
+   return samples.reduce((sum,s)=>sum+s.usage[k],0)
+ })
+ const inputs=counts.slice(0,3)
+ const totalInput=inputs.includes(null)?0:inputs.reduce((a,b)=>a+b,0)
+ const total=counts.includes(null)?0:totalInput+counts[3]
+ return {
+   hit:totalInput?counts[1]/totalInput:null,
+   mix:total?counts.map(n=>n/total):null,
+ }
+}
+
+// Explanatory scenario only. The published PPM still uses median cost per work.
+export function quotaProjection(row,mix){
+ if(!mix||!row.standard_mix)return null
+ const cost=shares=>shares.reduce((sum,v,i)=>sum+v*row.weights[i],0)
+ const factor=cost(row.standard_mix)/cost(mix)
+ if(!Number.isFinite(factor)||factor<=0)return null
+ return {factor,tokens:row.monthly_tokens*factor}
+}

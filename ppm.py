@@ -217,7 +217,7 @@ def estimate(batch,plan,c,rates):
     result = dict(n=len(usable), authors=len({s['author'] for s in usable}),
                   samples=[s['sample'] for s in usable],
                   confidence=LEVELS[level], ranked=level>=1, usd=fee, monthly_tokens=quota,
-                  workload=plan['workload'], weights=w, data_date=plan['data_date'])
+                  workload=plan["workload"], standard_mix=load, weights=w, data_date=plan['data_date'])
     if level >= 1:
         ppm_f = quota_f*dot(load_f,w_f)/median(costs)
         # Preserve exact rates for multi-subscription and time projections.
