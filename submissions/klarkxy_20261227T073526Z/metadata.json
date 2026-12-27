@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gpt-6-luna",
+  "harness": "codex-cli",
+  "version": "0.179.0",
+  "setup": "clean",
+  "effort": "xhigh",
+  "duration_ms": 275873,
+  "usage": {
+    "input": 32635,
+    "cache_read": 277258,
+    "cache_write": 0,
+    "output": 13337
+  }
+}
