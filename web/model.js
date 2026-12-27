@@ -31,11 +31,9 @@ export const equivalent = (r, budget) =>
   floorRatio(r.ppm_ratio, budget, cents(r))
 export const production = (r, minutes) => floorRatio(r.speed_ratio, minutes, 60)
 export function value(r, x, options) {
-  const { axis, multi, budget, minutes } = options
-  const money = axis === 'price' ? x : budget
+  const { axis, minutes } = options
   const time = axis === 'time' ? x : minutes
-  const count =
-    money == null ? 1 : multi ? shares(r, money) : Number(money >= cents(r))
+  const count = copiesAt(r, x, options)
   const limit = quota(r, count)
   return time == null ? limit : Math.min(limit, production(r, time))
 }
@@ -52,9 +50,19 @@ export function points(r, max, options) {
     if (points.at(-1)[0] !== max) points.push([max, value(r, max, options)])
     return points
   }
-  const cap = value(r, max, options)
+  const cap = quota(r, copiesAt(r, max, options))
   const [n, d] = r.speed_ratio.map(Number)
-  const end = Math.min(max, (cap * 60 * d) / n)
+  const end = (cap * 60 * d) / n
+  if (end >= max)
+    return [
+      [0, 0],
+      [max, (max * n) / (60 * d)],
+    ]
+  if (!cap)
+    return [
+      [0, 0],
+      [max, 0],
+    ]
   return [
     [0, 0],
     [end, cap],
@@ -123,4 +131,24 @@ export function quotaProjection(row, mix) {
 // saved links are inputs for row selection, never for this permission.
 export function comparisonData(ranked, projections, enabled = false) {
   return enabled === true ? [...ranked, ...projections] : ranked
+}
+
+export const DAY_MINUTES = 24 * 60
+export function copiesAt(row, x, { axis, multi, budget }) {
+  const money = axis === 'price' ? x : budget
+  if (money == null) return 1
+  return multi ? shares(row, money) : Number(money >= cents(row))
+}
+
+// Group identical trajectories, not just equal totals at the current cursor.
+// The member rows remain independent for quota details and the matrix.
+export function trajectories(rows, max, state) {
+  const lines = new Map()
+  for (const r of rows) {
+    const path = points(r, max, state)
+    const id = state.axis === 'time' ? JSON.stringify(path) : key(r)
+    if (!lines.has(id)) lines.set(id, { path, members: [] })
+    lines.get(id).members.push(r)
+  }
+  return [...lines.values()]
 }

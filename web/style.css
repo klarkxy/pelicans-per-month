@@ -323,7 +323,7 @@ aside {
 #legend button {
   position: absolute;
   width: 100%;
-  height: 56px;
+  height: 80px;
   justify-content: space-between;
   transition: transform 0.26s cubic-bezier(0.2, 0.8, 0.2, 1);
   text-align: left;
@@ -979,4 +979,80 @@ select {
   padding: 4px 8px;
   border-radius: 6px;
   overflow-wrap: anywhere;
+}
+#markers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+#markers i {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 5px #202b3c44;
+}
+#legend button:after {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  right: 5px;
+  content: '';
+  height: 4px;
+  border-radius: 3px;
+  background: linear-gradient(
+    90deg,
+    var(--ink) var(--fill),
+    #ece8df var(--fill)
+  );
+}
+#legend .rowNote {
+  color: #364051;
+  font-variant-numeric: tabular-nums;
+}
+.focusRow {
+  padding: 12px 0;
+  border-block: 1px solid var(--line);
+  gap: 8px;
+}
+#summary {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+  font-variant-numeric: tabular-nums;
+}
+#steps {
+  display: flex;
+  gap: 4px;
+}
+#steps button {
+  font-size: 14px;
+  min-height: 36px;
+  padding: 0 10px;
+  background: #f6f1e7;
+  font-variant-numeric: tabular-nums;
+}
+#steps [aria-pressed='true'] {
+  background: #202b3c;
+  color: white;
+}
+#drawer .mini {
+  width: 62px;
+}
+@media (max-width: 690px) {
+  #steps {
+    width: 100%;
+  }
+  #steps button {
+    flex: 1;
+    white-space: nowrap;
+    font-size: 13px;
+    padding: 0 3px;
+  }
+  #summary {
+    font-size: 16px;
+  }
 }
