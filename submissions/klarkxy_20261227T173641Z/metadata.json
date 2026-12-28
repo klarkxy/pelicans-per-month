@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "muse-ember-1.1",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 237783,
+  "usage": {
+    "input": 115639,
+    "cache_read": 2009476,
+    "cache_write": 0,
+    "output": 32364
+  }
+}
