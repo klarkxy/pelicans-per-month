@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "kimi-k3.1-pro",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "max",
+  "duration_ms": 364038,
+  "usage": {
+    "input": 129535,
+    "cache_read": 1601280,
+    "cache_write": 0,
+    "output": 25792
+  }
+}
