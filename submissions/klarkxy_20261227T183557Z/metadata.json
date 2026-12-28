@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "glm-5.3",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "max",
+  "duration_ms": 2505167,
+  "usage": {
+    "input": 200548,
+    "cache_read": 3879616,
+    "cache_write": 0,
+    "output": 217305
+  }
+}
