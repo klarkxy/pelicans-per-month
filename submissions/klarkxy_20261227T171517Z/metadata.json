@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "hy4",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "none",
+  "duration_ms": 1104145,
+  "usage": {
+    "input": 141751,
+    "cache_read": 5252992,
+    "cache_write": 0,
+    "output": 44416
+  }
+}
