@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "hy4-flash",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "none",
+  "duration_ms": 413336,
+  "usage": {
+    "input": 103191,
+    "cache_read": 2706176,
+    "cache_write": 0,
+    "output": 14133
+  }
+}
