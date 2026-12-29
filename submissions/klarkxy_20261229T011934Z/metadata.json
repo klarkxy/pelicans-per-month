@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gemini-4-carbon",
+  "harness": "agy-cli",
+  "version": "1.6.4",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 1072846,
+  "usage": {
+    "input": 212529,
+    "cache_read": 2200721,
+    "cache_write": 0,
+    "output": 75804
+  }
+}

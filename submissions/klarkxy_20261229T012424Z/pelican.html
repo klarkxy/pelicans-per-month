@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>Pelican Unicycle Juggling</title>
+</head>
+<body style="margin:0">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900">
+  <defs>
+    <linearGradient id="sky-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="60%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#fef3c7"/>
+    </linearGradient>
+    <linearGradient id="sea-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+    <linearGradient id="road-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d6c5ae"/>
+      <stop offset="100%" stop-color="#a8947a"/>
+    </linearGradient>
+    <linearGradient id="body-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="70%" stop-color="#f1f5f9"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
+    <linearGradient id="bill-top-grad" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+    <linearGradient id="pouch-grad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+    <radialGradient id="ball-red-grad" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#ff6b6b"/>
+      <stop offset="60%" stop-color="#e63946"/>
+      <stop offset="100%" stop-color="#991b1b"/>
+    </radialGradient>
+    <radialGradient id="ball-yellow-grad" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="55%" stop-color="#facc15"/>
+      <stop offset="100%" stop-color="#ca8a04"/>
+    </radialGradient>
+    <radialGradient id="ball-blue-grad" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#60a5fa"/>
+      <stop offset="60%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Sky & Sun -->
+  <rect x="0" y="0" width="1200" height="780" fill="url(#sky-grad)"/>
+  <circle cx="1020" cy="130" r="56" fill="#fde047"/>
+  <circle cx="1020" cy="130" r="44" fill="#fef08a"/>
+
+  <!-- Drifting Clouds (6s seamless loop) -->
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;-1200 0" dur="6s" repeatCount="indefinite"/>
+    <g fill="#ffffff">
+      <ellipse cx="220" cy="140" rx="68" ry="26"/>
+      <ellipse cx="260" cy="126" rx="46" ry="24"/>
+      <ellipse cx="185" cy="132" rx="38" ry="20"/>
+
+      <ellipse cx="760" cy="185" rx="74" ry="26"/>
+      <ellipse cx="805" cy="172" rx="50" ry="24"/>
+      <ellipse cx="725" cy="178" rx="40" ry="18"/>
+
+      <!-- Duplicate at +1200 for seamless wrap -->
+      <ellipse cx="1420" cy="140" rx="68" ry="26"/>
+      <ellipse cx="1460" cy="126" rx="46" ry="24"/>
+      <ellipse cx="1385" cy="132" rx="38" ry="20"/>
+
+      <ellipse cx="1960" cy="185" rx="74" ry="26"/>
+      <ellipse cx="2005" cy="172" rx="50" ry="24"/>
+      <ellipse cx="1925" cy="178" rx="40" ry="18"/>
+    </g>
+  </g>
+
+  <!-- Distant Ocean -->
+  <rect x="0" y="660" width="1200" height="120" fill="url(#sea-grad)"/>
+  <g>
+    <animateTransform attributeName="transform" type="translate" values="0 0;-600 0" dur="6s" repeatCount="indefinite"/>
+    <g fill="#7dd3fc">
+      <rect x="80" y="688" width="90" height="5" rx="2"/>
+      <rect x="310" y="715" width="110" height="5" rx="2"/>
+      <rect x="520" y="695" width="70" height="4" rx="2"/>
+      <rect x="680" y="688" width="90" height="5" rx="2"/>
+      <rect x="910" y="715" width="110" height="5" rx="2"/>
+      <rect x="1120" y="695" width="70" height="4" rx="2"/>
+      <rect x="1280" y="688" width="90" height="5" rx="2"/>
+      <rect x="1510" y="715" width="110" height="5" rx="2"/>
+      <rect x="1720" y="695" width="70" height="4" rx="2"/>
+    </g>
+  </g>
+
+  <!-- Ground / Boardwalk -->
+  <g id="ground">
+    <animateTransform attributeName="transform" type="translate" values="0 0;-361.3 0" dur="1s" repeatCount="indefinite"/>
+    <rect x="-400" y="778" width="2400" height="122" fill="url(#road-grad)"/><rect x="-400" y="778" width="2400" height="10" fill="#d9cbb8"/><rect x="-400" y="788" width="2400" height="4" fill="#a89882"/><rect x="-180.6" y="792" width="4" height="108" fill="#9c8b75"/><rect x="-168.6" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="-86.7" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="-174.6" y="778" width="24" height="10" fill="#ede2d2"/><rect x="-125.6" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="-35.6" cy="816" r="5" fill="#8c7b65"/><circle cx="-145.6" cy="862" r="4" fill="#8c7b65"/><rect x="0.0" y="792" width="4" height="108" fill="#9c8b75"/><rect x="12.0" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="93.9" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="6.0" y="778" width="24" height="10" fill="#ede2d2"/><rect x="55.0" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="145.0" cy="816" r="5" fill="#8c7b65"/><circle cx="35.0" cy="862" r="4" fill="#8c7b65"/><rect x="180.6" y="792" width="4" height="108" fill="#9c8b75"/><rect x="192.6" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="274.6" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="186.6" y="778" width="24" height="10" fill="#ede2d2"/><rect x="235.6" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="325.6" cy="816" r="5" fill="#8c7b65"/><circle cx="215.6" cy="862" r="4" fill="#8c7b65"/><rect x="361.3" y="792" width="4" height="108" fill="#9c8b75"/><rect x="373.3" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="455.2" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="367.3" y="778" width="24" height="10" fill="#ede2d2"/><rect x="416.3" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="506.3" cy="816" r="5" fill="#8c7b65"/><circle cx="396.3" cy="862" r="4" fill="#8c7b65"/><rect x="541.9" y="792" width="4" height="108" fill="#9c8b75"/><rect x="553.9" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="635.9" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="547.9" y="778" width="24" height="10" fill="#ede2d2"/><rect x="596.9" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="686.9" cy="816" r="5" fill="#8c7b65"/><circle cx="576.9" cy="862" r="4" fill="#8c7b65"/><rect x="722.6" y="792" width="4" height="108" fill="#9c8b75"/><rect x="734.6" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="816.5" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="728.6" y="778" width="24" height="10" fill="#ede2d2"/><rect x="777.6" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="867.6" cy="816" r="5" fill="#8c7b65"/><circle cx="757.6" cy="862" r="4" fill="#8c7b65"/><rect x="903.2" y="792" width="4" height="108" fill="#9c8b75"/><rect x="915.2" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="997.1" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="909.2" y="778" width="24" height="10" fill="#ede2d2"/><rect x="958.2" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1048.2" cy="816" r="5" fill="#8c7b65"/><circle cx="938.2" cy="862" r="4" fill="#8c7b65"/><rect x="1083.8" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1095.8" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="1177.8" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1089.8" y="778" width="24" height="10" fill="#ede2d2"/><rect x="1138.8" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1228.8" cy="816" r="5" fill="#8c7b65"/><circle cx="1118.8" cy="862" r="4" fill="#8c7b65"/><rect x="1264.5" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1276.5" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="1358.4" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1270.5" y="778" width="24" height="10" fill="#ede2d2"/><rect x="1319.5" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1409.5" cy="816" r="5" fill="#8c7b65"/><circle cx="1299.5" cy="862" r="4" fill="#8c7b65"/><rect x="1445.1" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1457.1" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="1539.1" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1451.1" y="778" width="24" height="10" fill="#ede2d2"/><rect x="1500.1" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1590.1" cy="816" r="5" fill="#8c7b65"/><circle cx="1480.1" cy="862" r="4" fill="#8c7b65"/><rect x="1625.8" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1637.8" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="1719.7" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1631.8" y="778" width="24" height="10" fill="#ede2d2"/><rect x="1680.8" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1770.8" cy="816" r="5" fill="#8c7b65"/><circle cx="1660.8" cy="862" r="4" fill="#8c7b65"/><rect x="1806.4" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1818.4" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="1900.3" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1812.4" y="778" width="24" height="10" fill="#ede2d2"/><rect x="1861.4" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="1951.4" cy="816" r="5" fill="#8c7b65"/><circle cx="1841.4" cy="862" r="4" fill="#8c7b65"/><rect x="1987.1" y="792" width="4" height="108" fill="#9c8b75"/><rect x="1999.1" y="802" width="75.9" height="32" rx="4" fill="#c4b39b"/><rect x="2081.0" y="844" width="72.3" height="30" rx="4" fill="#b8a68e"/><rect x="1993.1" y="778" width="24" height="10" fill="#ede2d2"/><rect x="2042.1" y="822" width="52" height="7" rx="3" fill="#f5efe6"/><circle cx="2132.1" cy="816" r="5" fill="#8c7b65"/><circle cx="2022.1" cy="862" r="4" fill="#8c7b65"/>
+  </g>
+
+  <!-- Far Wing (left wing, behind body) -->
+  <g id="wing-left">
+    <path d="M 540.0 406.0 Q 483.0 402.3 422.0 404.0 Q 416.0 418.0 438.0 422.0 Q 479.0 458.3 538.0 448.0 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="3" stroke-linejoin="round">
+      <animate attributeName="d" values="M 540.0 406.0 Q 483.0 402.3 422.0 404.0 Q 416.0 418.0 438.0 422.0 Q 479.0 458.3 538.0 448.0 Z;M 540.0 406.0 Q 484.2 408.6 424.4 417.0 Q 418.4 431.0 440.4 435.0 Q 480.2 464.6 538.0 448.0 Z;M 540.0 406.0 Q 485.4 413.4 427.0 427.1 Q 421.0 441.1 443.0 445.1 Q 481.4 469.4 538.0 448.0 Z;M 540.0 406.0 Q 486.8 416.9 429.9 434.4 Q 423.9 448.4 445.9 452.4 Q 482.8 472.9 538.0 448.0 Z;M 540.0 406.0 Q 488.4 419.0 433.1 438.7 Q 427.1 452.7 449.1 456.7 Q 484.4 475.0 538.0 448.0 Z;M 540.0 406.0 Q 490.0 419.7 436.5 440.2 Q 430.5 454.2 452.5 458.2 Q 486.0 475.7 538.0 448.0 Z;M 540.0 406.0 Q 491.8 419.0 440.3 438.8 Q 434.3 452.8 456.3 456.8 Q 487.8 475.0 538.0 448.0 Z;M 540.0 406.0 Q 493.7 417.0 444.3 434.5 Q 438.3 448.5 460.3 452.5 Q 489.7 473.0 538.0 448.0 Z;M 540.0 406.0 Q 495.8 413.5 448.6 427.4 Q 442.6 441.4 464.6 445.4 Q 491.8 469.5 538.0 448.0 Z;M 540.0 406.0 Q 498.0 408.7 453.1 417.3 Q 447.1 431.3 469.1 435.3 Q 494.0 464.7 538.0 448.0 Z;M 540.0 406.0 Q 500.3 402.5 457.9 404.4 Q 451.9 418.4 473.9 422.4 Q 496.3 458.5 538.0 448.0 Z;M 540.0 406.0 Q 501.8 396.0 461.1 390.7 Q 455.1 404.7 477.1 408.7 Q 497.8 452.0 538.0 448.0 Z;M 540.0 406.0 Q 499.7 393.3 456.7 385.2 Q 450.7 399.2 472.7 403.2 Q 495.7 449.3 538.0 448.0 Z;M 540.0 406.0 Q 497.7 391.1 452.6 380.7 Q 446.6 394.7 468.6 398.7 Q 493.7 447.1 538.0 448.0 Z;M 540.0 406.0 Q 495.8 389.5 448.6 377.3 Q 442.6 391.3 464.6 395.3 Q 491.8 445.5 538.0 448.0 Z;M 540.0 406.0 Q 494.0 388.4 444.9 375.0 Q 438.9 389.0 460.9 393.0 Q 490.0 444.4 538.0 448.0 Z;M 540.0 406.0 Q 492.4 387.8 441.5 373.8 Q 435.5 387.8 457.5 391.8 Q 488.4 443.8 538.0 448.0 Z;M 540.0 406.0 Q 490.8 387.8 438.2 373.7 Q 432.2 387.7 454.2 391.7 Q 486.8 443.8 538.0 448.0 Z;M 540.0 406.0 Q 489.4 388.3 435.2 374.7 Q 429.2 388.7 451.2 392.7 Q 485.4 444.3 538.0 448.0 Z;M 540.0 406.0 Q 488.1 389.3 432.4 376.9 Q 426.4 390.9 448.4 394.9 Q 484.1 445.3 538.0 448.0 Z;M 540.0 406.0 Q 486.8 390.8 429.9 380.1 Q 423.9 394.1 445.9 398.1 Q 482.8 446.8 538.0 448.0 Z;M 540.0 406.0 Q 485.7 392.9 427.6 384.4 Q 421.6 398.4 443.6 402.4 Q 481.7 448.9 538.0 448.0 Z;M 540.0 406.0 Q 484.7 395.5 425.5 389.8 Q 419.5 403.8 441.5 407.8 Q 480.7 451.5 538.0 448.0 Z;M 540.0 406.0 Q 483.8 398.7 423.6 396.4 Q 417.6 410.4 439.6 414.4 Q 479.8 454.7 538.0 448.0 Z;M 540.0 406.0 Q 483.0 402.3 422.0 404.0 Q 416.0 418.0 438.0 422.0 Q 479.0 458.3 538.0 448.0 Z" dur="1s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- Far Leg & Foot (left side, behind wheel) -->
+  <g id="leg-left">
+    <path d="M 545.0 498.0 L 608.0 597.7 L 506.0 657.0" fill="none" stroke="#ea580c" stroke-width="15" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="d" values="M 545.0 498.0 L 608.0 597.7 L 506.0 657.0;M 545.0 498.0 L 614.3 593.5 L 507.7 644.1;M 545.0 498.0 L 622.0 587.4 L 512.7 632.0;M 545.0 498.0 L 630.7 579.1 L 520.6 621.6;M 545.0 498.0 L 639.9 568.2 L 531.0 613.7;M 545.0 498.0 L 648.2 555.2 L 543.1 608.7;M 545.0 498.0 L 654.5 542.0 L 556.0 607.0;M 545.0 498.0 L 658.2 531.5 L 568.9 608.7;M 545.0 498.0 L 659.7 525.8 L 581.0 613.7;M 545.0 498.0 L 659.8 525.5 L 591.4 621.6;M 545.0 498.0 L 658.6 530.0 L 599.3 632.0;M 545.0 498.0 L 656.0 538.0 L 604.3 644.1;M 545.0 498.0 L 651.8 548.2 L 606.0 657.0;M 545.0 498.0 L 645.7 559.5 L 604.3 669.9;M 545.0 498.0 L 638.1 570.5 L 599.3 682.0;M 545.0 498.0 L 629.3 580.6 L 591.4 692.4;M 545.0 498.0 L 620.1 589.0 L 581.0 700.3;M 545.0 498.0 L 611.7 595.3 L 568.9 705.3;M 545.0 498.0 L 605.0 599.6 L 556.0 707.0;M 545.0 498.0 L 600.4 602.2 L 543.1 705.3;M 545.0 498.0 L 598.2 603.3 L 531.0 700.3;M 545.0 498.0 L 598.1 603.4 L 520.6 692.4;M 545.0 498.0 L 599.9 602.5 L 512.7 682.0;M 545.0 498.0 L 603.2 600.6 L 507.7 669.9;M 545.0 498.0 L 608.0 597.7 L 506.0 657.0" dur="2s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g id="foot-left">
+    <animateTransform attributeName="transform" type="translate" values="514.0 660.0;515.7 647.1;520.7 635.0;528.6 624.6;539.0 616.7;551.1 611.7;564.0 610.0;576.9 611.7;589.0 616.7;599.4 624.6;607.3 635.0;612.3 647.1;614.0 660.0;612.3 672.9;607.3 685.0;599.4 695.4;589.0 703.3;576.9 708.3;564.0 710.0;551.1 708.3;539.0 703.3;528.6 695.4;520.7 685.0;515.7 672.9;514.0 660.0" dur="2s" repeatCount="indefinite"/>
+    <path d="M -18 -6 L 26 -6 L 30 6 L -20 6 Z" fill="#f97316" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <path d="M 560.0 665.0 L 510.0 665.0" fill="none" stroke="#475569" stroke-width="8" stroke-linecap="round">
+    <animate attributeName="d" values="M 560.0 665.0 L 510.0 665.0;M 560.0 665.0 L 511.7 652.1;M 560.0 665.0 L 516.7 640.0;M 560.0 665.0 L 524.6 629.6;M 560.0 665.0 L 535.0 621.7;M 560.0 665.0 L 547.1 616.7;M 560.0 665.0 L 560.0 615.0;M 560.0 665.0 L 572.9 616.7;M 560.0 665.0 L 585.0 621.7;M 560.0 665.0 L 595.4 629.6;M 560.0 665.0 L 603.3 640.0;M 560.0 665.0 L 608.3 652.1;M 560.0 665.0 L 610.0 665.0;M 560.0 665.0 L 608.3 677.9;M 560.0 665.0 L 603.3 690.0;M 560.0 665.0 L 595.4 700.4;M 560.0 665.0 L 585.0 708.3;M 560.0 665.0 L 572.9 713.3;M 560.0 665.0 L 560.0 715.0;M 560.0 665.0 L 547.1 713.3;M 560.0 665.0 L 535.0 708.3;M 560.0 665.0 L 524.6 700.4;M 560.0 665.0 L 516.7 690.0;M 560.0 665.0 L 511.7 677.9;M 560.0 665.0 L 510.0 665.0" dur="2s" repeatCount="indefinite"/>
+  </path>
+  <g id="pedal-left">
+    <animateTransform attributeName="transform" type="translate" values="510.0 665.0;511.7 652.1;516.7 640.0;524.6 629.6;535.0 621.7;547.1 616.7;560.0 615.0;572.9 616.7;585.0 621.7;595.4 629.6;603.3 640.0;608.3 652.1;610.0 665.0;608.3 677.9;603.3 690.0;595.4 700.4;585.0 708.3;572.9 713.3;560.0 715.0;547.1 713.3;535.0 708.3;524.6 700.4;516.7 690.0;511.7 677.9;510.0 665.0" dur="2s" repeatCount="indefinite"/>
+    <rect x="-18" y="-6" width="36" height="12" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+  </g>
+
+  <!-- Unicycle Wheel & Rim -->
+  <g id="wheel">
+    <g>
+      <animateTransform attributeName="transform" type="rotate" values="0 560.0 665.0;360 560.0 665.0" dur="2s" repeatCount="indefinite"/>
+      <line x1="560.0" y1="665.0" x2="665.0" y2="665.0" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="625.5" y2="747.1" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="536.6" y2="767.4" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="465.4" y2="710.6" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="465.4" y2="619.4" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="536.6" y2="562.6" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><line x1="560.0" y1="665.0" x2="625.5" y2="582.9" stroke="#64748b" stroke-width="5" stroke-linecap="round"/><rect x="618.0" y="657.0" width="24" height="16" rx="4" fill="#f97316" stroke="#9a3412" stroke-width="2"/><circle cx="495.0" cy="665.0" r="7" fill="#eab308" stroke="#854d0e" stroke-width="2"/><circle cx="560.0" cy="665.0" r="16" fill="#334155" stroke="#94a3b8" stroke-width="4"/><circle cx="560.0" cy="665.0" r="6" fill="#e2e8f0"/>
+      <g id="rim">
+        <circle cx="560.0" cy="665.0" r="115.0" fill="none" stroke="#1e293b" stroke-width="18"/>
+        <circle cx="560.0" cy="665.0" r="107.0" fill="none" stroke="#cbd5e1" stroke-width="5"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- Unicycle Fork & Saddle -->
+  <g>
+    <path d="M 546.0 665.0 L 550.0 545 L 570.0 545 L 574.0 665.0" fill="none" stroke="#dc2626" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="560.0" y1="545" x2="560.0" y2="508" stroke="#94a3b8" stroke-width="10" stroke-linecap="round"/>
+    <path d="M 526.0 504 Q 560.0 518 596.0 502 Q 598.0 514 560.0 522 Q 524.0 516 526.0 504 Z" fill="#1e293b"/>
+  </g>
+
+  <!-- Near Leg, Crank, Pedal & Foot (right side, in front of wheel) -->
+  <path d="M 560.0 665.0 L 610.0 665.0" fill="none" stroke="#64748b" stroke-width="9" stroke-linecap="round">
+    <animate attributeName="d" values="M 560.0 665.0 L 610.0 665.0;M 560.0 665.0 L 608.3 677.9;M 560.0 665.0 L 603.3 690.0;M 560.0 665.0 L 595.4 700.4;M 560.0 665.0 L 585.0 708.3;M 560.0 665.0 L 572.9 713.3;M 560.0 665.0 L 560.0 715.0;M 560.0 665.0 L 547.1 713.3;M 560.0 665.0 L 535.0 708.3;M 560.0 665.0 L 524.6 700.4;M 560.0 665.0 L 516.7 690.0;M 560.0 665.0 L 511.7 677.9;M 560.0 665.0 L 510.0 665.0;M 560.0 665.0 L 511.7 652.1;M 560.0 665.0 L 516.7 640.0;M 560.0 665.0 L 524.6 629.6;M 560.0 665.0 L 535.0 621.7;M 560.0 665.0 L 547.1 616.7;M 560.0 665.0 L 560.0 615.0;M 560.0 665.0 L 572.9 616.7;M 560.0 665.0 L 585.0 621.7;M 560.0 665.0 L 595.4 629.6;M 560.0 665.0 L 603.3 640.0;M 560.0 665.0 L 608.3 652.1;M 560.0 665.0 L 610.0 665.0" dur="2s" repeatCount="indefinite"/>
+  </path>
+  <g id="pedal-right">
+    <animateTransform attributeName="transform" type="translate" values="610.0 665.0;608.3 677.9;603.3 690.0;595.4 700.4;585.0 708.3;572.9 713.3;560.0 715.0;547.1 713.3;535.0 708.3;524.6 700.4;516.7 690.0;511.7 677.9;510.0 665.0;511.7 652.1;516.7 640.0;524.6 629.6;535.0 621.7;547.1 616.7;560.0 615.0;572.9 616.7;585.0 621.7;595.4 629.6;603.3 640.0;608.3 652.1;610.0 665.0" dur="2s" repeatCount="indefinite"/>
+    <rect x="-18" y="-6" width="36" height="12" rx="4" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+  </g>
+  <g id="leg-right">
+    <path d="M 572.0 498.0 L 672.6 559.6 L 606.0 657.0" fill="none" stroke="#f97316" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+      <animate attributeName="d" values="M 572.0 498.0 L 672.6 559.6 L 606.0 657.0;M 572.0 498.0 L 666.0 569.4 L 604.3 669.9;M 572.0 498.0 L 657.5 579.3 L 599.3 682.0;M 572.0 498.0 L 647.6 588.6 L 591.4 692.4;M 572.0 498.0 L 637.0 596.5 L 581.0 700.3;M 572.0 498.0 L 626.8 602.5 L 568.9 705.3;M 572.0 498.0 L 618.1 606.6 L 556.0 707.0;M 572.0 498.0 L 611.5 609.2 L 543.1 705.3;M 572.0 498.0 L 607.6 610.5 L 531.0 700.3;M 572.0 498.0 L 606.1 611.0 L 520.6 692.4;M 572.0 498.0 L 606.8 610.8 L 512.7 682.0;M 572.0 498.0 L 609.3 609.9 L 507.7 669.9;M 572.0 498.0 L 613.5 608.4 L 506.0 657.0;M 572.0 498.0 L 619.4 606.1 L 507.7 644.1;M 572.0 498.0 L 626.9 602.4 L 512.7 632.0;M 572.0 498.0 L 636.1 597.1 L 520.6 621.6;M 572.0 498.0 L 646.5 589.5 L 531.0 613.7;M 572.0 498.0 L 657.4 579.5 L 543.1 608.7;M 572.0 498.0 L 667.2 567.7 L 556.0 607.0;M 572.0 498.0 L 674.6 556.2 L 568.9 608.7;M 572.0 498.0 L 678.9 547.9 L 581.0 613.7;M 572.0 498.0 L 680.5 544.4 L 591.4 621.6;M 572.0 498.0 L 679.9 545.8 L 599.3 632.0;M 572.0 498.0 L 677.3 551.3 L 604.3 644.1;M 572.0 498.0 L 672.6 559.6 L 606.0 657.0" dur="2s" repeatCount="indefinite"/>
+    </path>
+  </g>
+  <g id="foot-right">
+    <animateTransform attributeName="transform" type="translate" values="614.0 660.0;612.3 672.9;607.3 685.0;599.4 695.4;589.0 703.3;576.9 708.3;564.0 710.0;551.1 708.3;539.0 703.3;528.6 695.4;520.7 685.0;515.7 672.9;514.0 660.0;515.7 647.1;520.7 635.0;528.6 624.6;539.0 616.7;551.1 611.7;564.0 610.0;576.9 611.7;589.0 616.7;599.4 624.6;607.3 635.0;612.3 647.1;614.0 660.0" dur="2s" repeatCount="indefinite"/>
+    <path d="M -18 -6 L 26 -6 L 30 6 L -20 6 Z" fill="#fb923c" stroke="#9a3412" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Pelican Body & Head -->
+  <g id="body">
+    <!-- Tail feathers -->
+    <path d="M 498 465 L 456 452 L 474 474 L 454 484 L 498 492 Z" fill="#cbd5e1" stroke="#64748b" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Plump Torso -->
+    <ellipse cx="556" cy="462" rx="64" ry="52" fill="url(#body-grad)" stroke="#64748b" stroke-width="3"/>
+    <!-- S-curved Neck & Head -->
+    <path d="M 548 424 C 542 385 552 342 586 342 C 612 342 624 360 618 384 C 612 408 594 422 598 442 Z" fill="url(#body-grad)" stroke="#64748b" stroke-width="3" stroke-linejoin="round"/>
+    <!-- Head Crest -->
+    <path d="M 572 344 Q 556 326 544 334 Q 558 344 562 350 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/>
+    <!-- Eye -->
+    <circle cx="596" cy="360" r="8" fill="#fef08a" stroke="#64748b" stroke-width="1.5"/>
+    <circle cx="598" cy="360" r="4.5" fill="#0f172a"/>
+    <circle cx="600" cy="358" r="1.5" fill="#ffffff"/>
+  </g>
+
+  <!-- Pelican Iconic Long Bill & Gular Pouch -->
+  <g id="bill">
+    <!-- Lower Gular Pouch -->
+    <path d="M 604 374 Q 655 442 714 398 Q 730 384 736 374 L 604 374 Z" fill="url(#pouch-grad)" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Upper Mandible -->
+    <path d="M 604 358 Q 675 352 742 368 Q 748 372 740 380 Q 734 382 732 376 L 604 374 Z" fill="url(#bill-top-grad)" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
+    <!-- Bill Nostril / Ridge -->
+    <line x1="616" y1="366" x2="722" y2="370" stroke="#c2410c" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- Near Wing (right wing, in front of body) -->
+  <g id="wing-right">
+    <path d="M 580.0 406.0 Q 637.0 402.3 698.0 404.0 Q 704.0 418.0 682.0 422.0 Q 641.0 458.3 582.0 448.0 Z" fill="#ffffff" stroke="#64748b" stroke-width="3" stroke-linejoin="round">
+      <animate attributeName="d" values="M 580.0 406.0 Q 637.0 402.3 698.0 404.0 Q 704.0 418.0 682.0 422.0 Q 641.0 458.3 582.0 448.0 Z;M 580.0 406.0 Q 635.8 408.6 695.6 417.0 Q 701.6 431.0 679.6 435.0 Q 639.8 464.6 582.0 448.0 Z;M 580.0 406.0 Q 634.6 413.4 693.0 427.1 Q 699.0 441.1 677.0 445.1 Q 638.6 469.4 582.0 448.0 Z;M 580.0 406.0 Q 633.2 416.9 690.1 434.4 Q 696.1 448.4 674.1 452.4 Q 637.2 472.9 582.0 448.0 Z;M 580.0 406.0 Q 631.6 419.0 686.9 438.7 Q 692.9 452.7 670.9 456.7 Q 635.6 475.0 582.0 448.0 Z;M 580.0 406.0 Q 630.0 419.7 683.5 440.2 Q 689.5 454.2 667.5 458.2 Q 634.0 475.7 582.0 448.0 Z;M 580.0 406.0 Q 628.2 419.0 679.7 438.8 Q 685.7 452.8 663.7 456.8 Q 632.2 475.0 582.0 448.0 Z;M 580.0 406.0 Q 626.3 417.0 675.7 434.5 Q 681.7 448.5 659.7 452.5 Q 630.3 473.0 582.0 448.0 Z;M 580.0 406.0 Q 624.2 413.5 671.4 427.4 Q 677.4 441.4 655.4 445.4 Q 628.2 469.5 582.0 448.0 Z;M 580.0 406.0 Q 622.0 408.7 666.9 417.3 Q 672.9 431.3 650.9 435.3 Q 626.0 464.7 582.0 448.0 Z;M 580.0 406.0 Q 619.7 402.5 662.1 404.4 Q 668.1 418.4 646.1 422.4 Q 623.7 458.5 582.0 448.0 Z;M 580.0 406.0 Q 618.2 396.0 658.9 390.7 Q 664.9 404.7 642.9 408.7 Q 622.2 452.0 582.0 448.0 Z;M 580.0 406.0 Q 620.3 393.3 663.3 385.2 Q 669.3 399.2 647.3 403.2 Q 624.3 449.3 582.0 448.0 Z;M 580.0 406.0 Q 622.3 391.1 667.4 380.7 Q 673.4 394.7 651.4 398.7 Q 626.3 447.1 582.0 448.0 Z;M 580.0 406.0 Q 624.2 389.5 671.4 377.3 Q 677.4 391.3 655.4 395.3 Q 628.2 445.5 582.0 448.0 Z;M 580.0 406.0 Q 626.0 388.4 675.1 375.0 Q 681.1 389.0 659.1 393.0 Q 630.0 444.4 582.0 448.0 Z;M 580.0 406.0 Q 627.6 387.8 678.5 373.8 Q 684.5 387.8 662.5 391.8 Q 631.6 443.8 582.0 448.0 Z;M 580.0 406.0 Q 629.2 387.8 681.8 373.7 Q 687.8 387.7 665.8 391.7 Q 633.2 443.8 582.0 448.0 Z;M 580.0 406.0 Q 630.6 388.3 684.8 374.7 Q 690.8 388.7 668.8 392.7 Q 634.6 444.3 582.0 448.0 Z;M 580.0 406.0 Q 631.9 389.3 687.6 376.9 Q 693.6 390.9 671.6 394.9 Q 635.9 445.3 582.0 448.0 Z;M 580.0 406.0 Q 633.2 390.8 690.1 380.1 Q 696.1 394.1 674.1 398.1 Q 637.2 446.8 582.0 448.0 Z;M 580.0 406.0 Q 634.3 392.9 692.4 384.4 Q 698.4 398.4 676.4 402.4 Q 638.3 448.9 582.0 448.0 Z;M 580.0 406.0 Q 635.3 395.5 694.5 389.8 Q 700.5 403.8 678.5 407.8 Q 639.3 451.5 582.0 448.0 Z;M 580.0 406.0 Q 636.2 398.7 696.4 396.4 Q 702.4 410.4 680.4 414.4 Q 640.2 454.7 582.0 448.0 Z;M 580.0 406.0 Q 637.0 402.3 698.0 404.0 Q 704.0 418.0 682.0 422.0 Q 641.0 458.3 582.0 448.0 Z" dur="1s" begin="-0.5s" repeatCount="indefinite"/>
+    </path>
+  </g>
+
+  <!-- Three Juggling Balls (3s cascade, 1s phase offset each) -->
+  <g id="ball-red">
+    <animateTransform attributeName="transform" type="translate" values="430.0 392.0;432.9 407.3;436.1 418.4;439.8 425.3;443.8 428.1;448.3 426.8;453.1 421.3;458.3 411.7;464.0 397.9;470.0 380.0;480.5 336.8;491.0 298.0;501.4 263.6;511.9 233.5;522.4 207.9;532.9 186.6;543.3 169.6;553.8 157.1;564.3 148.9;574.8 145.1;585.2 145.7;595.7 150.6;606.2 159.9;616.7 173.6;627.1 191.7;637.6 214.1;648.1 241.0;658.6 272.2;669.0 307.7;679.5 347.7;690.0 392.0;687.1 407.3;683.9 418.4;680.2 425.3;676.2 428.1;671.7 426.8;666.9 421.3;661.7 411.7;656.0 397.9;650.0 380.0;639.5 336.8;629.0 298.0;618.6 263.6;608.1 233.5;597.6 207.9;587.1 186.6;576.7 169.6;566.2 157.1;555.7 148.9;545.2 145.1;534.8 145.7;524.3 150.6;513.8 159.9;503.3 173.6;492.9 191.7;482.4 214.1;471.9 241.0;461.4 272.2;451.0 307.7;440.5 347.7;430.0 392.0" dur="3s" begin="0s" repeatCount="indefinite"/>
+    <circle cx="0" cy="0" r="20" fill="url(#ball-red-grad)" stroke="#7f1d1d" stroke-width="2"/>
+    <ellipse cx="-6" cy="-7" rx="5" ry="3" fill="#fecaca"/>
+  </g>
+
+  <g id="ball-yellow">
+    <animateTransform attributeName="transform" type="translate" values="430.0 392.0;432.9 407.3;436.1 418.4;439.8 425.3;443.8 428.1;448.3 426.8;453.1 421.3;458.3 411.7;464.0 397.9;470.0 380.0;480.5 336.8;491.0 298.0;501.4 263.6;511.9 233.5;522.4 207.9;532.9 186.6;543.3 169.6;553.8 157.1;564.3 148.9;574.8 145.1;585.2 145.7;595.7 150.6;606.2 159.9;616.7 173.6;627.1 191.7;637.6 214.1;648.1 241.0;658.6 272.2;669.0 307.7;679.5 347.7;690.0 392.0;687.1 407.3;683.9 418.4;680.2 425.3;676.2 428.1;671.7 426.8;666.9 421.3;661.7 411.7;656.0 397.9;650.0 380.0;639.5 336.8;629.0 298.0;618.6 263.6;608.1 233.5;597.6 207.9;587.1 186.6;576.7 169.6;566.2 157.1;555.7 148.9;545.2 145.1;534.8 145.7;524.3 150.6;513.8 159.9;503.3 173.6;492.9 191.7;482.4 214.1;471.9 241.0;461.4 272.2;451.0 307.7;440.5 347.7;430.0 392.0" dur="3s" begin="-1s" repeatCount="indefinite"/>
+    <circle cx="0" cy="0" r="20" fill="url(#ball-yellow-grad)" stroke="#854d0e" stroke-width="2"/>
+    <ellipse cx="-6" cy="-7" rx="5" ry="3" fill="#fef9c3"/>
+  </g>
+
+  <g id="ball-blue">
+    <animateTransform attributeName="transform" type="translate" values="430.0 392.0;432.9 407.3;436.1 418.4;439.8 425.3;443.8 428.1;448.3 426.8;453.1 421.3;458.3 411.7;464.0 397.9;470.0 380.0;480.5 336.8;491.0 298.0;501.4 263.6;511.9 233.5;522.4 207.9;532.9 186.6;543.3 169.6;553.8 157.1;564.3 148.9;574.8 145.1;585.2 145.7;595.7 150.6;606.2 159.9;616.7 173.6;627.1 191.7;637.6 214.1;648.1 241.0;658.6 272.2;669.0 307.7;679.5 347.7;690.0 392.0;687.1 407.3;683.9 418.4;680.2 425.3;676.2 428.1;671.7 426.8;666.9 421.3;661.7 411.7;656.0 397.9;650.0 380.0;639.5 336.8;629.0 298.0;618.6 263.6;608.1 233.5;597.6 207.9;587.1 186.6;576.7 169.6;566.2 157.1;555.7 148.9;545.2 145.1;534.8 145.7;524.3 150.6;513.8 159.9;503.3 173.6;492.9 191.7;482.4 214.1;471.9 241.0;461.4 272.2;451.0 307.7;440.5 347.7;430.0 392.0" dur="3s" begin="-2s" repeatCount="indefinite"/>
+    <circle cx="0" cy="0" r="20" fill="url(#ball-blue-grad)" stroke="#1e3a8a" stroke-width="2"/>
+    <ellipse cx="-6" cy="-7" rx="5" ry="3" fill="#bfdbfe"/>
+  </g>
+</svg>
+</body>
+</html>
