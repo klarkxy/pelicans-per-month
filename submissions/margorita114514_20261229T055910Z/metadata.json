@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "claude-sonnet-5.5",
+  "harness": "claude-code",
+  "version": "2.1.358",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 423402,
+  "usage": {
+    "input": 34,
+    "cache_read": 1002654,
+    "cache_write": 111370,
+    "output": 42626
+  }
+}
