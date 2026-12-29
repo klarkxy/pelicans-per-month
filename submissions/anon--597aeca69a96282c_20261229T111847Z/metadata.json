@@ -1,0 +1,15 @@
+{
+  "duration_ms": 1251258,
+  "effort": "high",
+  "harness": "claude-code",
+  "model": "claude-fable-5.2",
+  "setup": "clean",
+  "spec": "v1",
+  "usage": {
+    "cache_read": 3840309,
+    "cache_write": null,
+    "input": 58,
+    "output": 102441
+  },
+  "version": "2.1.356"
+}
