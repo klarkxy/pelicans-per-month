@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "minimax-m3.1-flash",
+  "harness": "mcode",
+  "version": "0.9.2",
+  "setup": "clean",
+  "effort": "medium",
+  "duration_ms": 1419187,
+  "usage": {
+    "input": 256173,
+    "cache_read": 15404347,
+    "cache_write": 0,
+    "output": 139861
+  }
+}
