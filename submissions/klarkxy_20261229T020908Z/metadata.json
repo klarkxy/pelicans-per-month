@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "subq-savant-1.5",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 889807,
+  "usage": {
+    "input": 177781,
+    "cache_read": 4836608,
+    "cache_write": 0,
+    "output": 70567
+  }
+}
