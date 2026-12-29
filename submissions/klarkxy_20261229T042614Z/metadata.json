@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "minimax-m4",
+  "harness": "mcode",
+  "version": "0.9.2",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 1071834,
+  "usage": {
+    "input": 413870,
+    "cache_read": 8240256,
+    "cache_write": 0,
+    "output": 99497
+  }
+}
