@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "deepseek-v4.1-flash",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "low",
+  "duration_ms": 648664,
+  "usage": {
+    "input": 268047,
+    "cache_read": 7234560,
+    "cache_write": 0,
+    "output": 80819
+  }
+}

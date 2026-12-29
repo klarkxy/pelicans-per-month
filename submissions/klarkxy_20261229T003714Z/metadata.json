@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "glm-5.3-flash",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "high",
+  "duration_ms": 5468772,
+  "usage": {
+    "input": 1976455,
+    "cache_read": 33048960,
+    "cache_write": 0,
+    "output": 304862
+  }
+}
