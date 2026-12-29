@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "grok-4.6",
+  "harness": "grok-build",
+  "version": "1.0.116",
+  "setup": "clean",
+  "effort": "low",
+  "duration_ms": 344755,
+  "usage": {
+    "input": 81855,
+    "cache_read": 1482496,
+    "cache_write": 0,
+    "output": 20365
+  }
+}
