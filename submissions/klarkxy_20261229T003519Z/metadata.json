@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gemini-4-neon",
+  "harness": "agy-cli",
+  "version": "1.6.4",
+  "setup": "clean",
+  "effort": "medium",
+  "duration_ms": 377111,
+  "usage": {
+    "input": 139013,
+    "cache_read": 1624618,
+    "cache_write": 0,
+    "output": 35636
+  }
+}
