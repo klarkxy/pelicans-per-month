@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gemini-4-hydrogen",
+  "harness": "agy-cli",
+  "version": "1.6.4",
+  "setup": "clean",
+  "effort": "medium",
+  "duration_ms": 193760,
+  "usage": {
+    "input": 120304,
+    "cache_read": 1232954,
+    "cache_write": 0,
+    "output": 21419
+  }
+}
