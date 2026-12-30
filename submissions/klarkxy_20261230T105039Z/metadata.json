@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gpt-6-astra",
+  "harness": "codex-cli",
+  "version": "0.179.0",
+  "setup": "clean",
+  "effort": "max",
+  "duration_ms": 501180,
+  "usage": {
+    "input": 77572,
+    "cache_read": 707566,
+    "cache_write": 0,
+    "output": 16394
+  }
+}
