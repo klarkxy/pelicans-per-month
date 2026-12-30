@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "claude-haiku-5.5",
+  "harness": "claude-code",
+  "version": "2.1.358",
+  "setup": "clean",
+  "effort": "xhigh",
+  "duration_ms": 718086,
+  "usage": {
+    "input": 104,
+    "cache_read": 7020532,
+    "cache_write": 233667,
+    "output": 135147
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "claude-opus-5.5",
+  "harness": "claude-code",
+  "version": "2.1.358",
+  "setup": "clean",
+  "effort": "medium",
+  "duration_ms": 856605,
+  "usage": {
+    "input": 90,
+    "cache_read": 4978816,
+    "cache_write": 164388,
+    "output": 71152
+  }
+}
