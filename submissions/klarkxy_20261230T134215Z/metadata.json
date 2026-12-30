@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gpt-6.1-terra",
+  "harness": "codex-cli",
+  "version": "0.179.0",
+  "setup": "clean",
+  "effort": "max",
+  "duration_ms": 839768,
+  "usage": {
+    "input": 104358,
+    "cache_read": 2954414,
+    "cache_write": 0,
+    "output": 29732
+  }
+}
