@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "gemini-4-neon",
+  "harness": "opencode",
+  "version": "2.6.7",
+  "setup": "clean",
+  "effort": "xhigh",
+  "duration_ms": 956212,
+  "usage": {
+    "input": 270018,
+    "cache_read": 3727305,
+    "cache_write": 0,
+    "output": 111995
+  }
+}
