@@ -1,18 +1,14 @@
-# 查报告 · 我的鹈鹕去哪了？
+# 我的鹈鹕去哪了？
 
-[返回首页](../README.md) · [换算规则](SPEC.md) · [本地复算](DEVELOPMENT.md)
+打开[最新报告](https://klarkxy.github.io/pelicans-per-month/report.json)，搜索目录名（如 `alice_20261226T091703Z`，去掉 `submissions/`）。
 
-从[网站](https://klarkxy.github.io/pelicans-per-month/report.json)读取当前报告，或在 [PPM 工作流](https://github.com/klarkxy/pelicans-per-month/actions/workflows/ppm.yml)中选择一次成功的发布，下载 `ppm-report`。其中 `report.json` 是该次计算结果，`upstream.txt` 是使用的价格仓库提交号。
-
-## 按投稿目录名排查
-
-以 `alice_20261226T091703Z` 为例，查找时去掉 `submissions/` 前缀。
-
-1. **在 `works` 里找 `sample`。** 找不到就检查 PR 是否已合入 `submissions`，以及本次发布是否已包含这份提交。
-2. **看 `evaluation_status` 和 `checks`。** 每项通过时值为 `null`，失败时给出原因。9 项全过的作品 ID 在 `gallery`，其余已收录作品 ID 在 `archive`。这两个列表互斥，合起来覆盖全部作品。
-3. **看 `qualified` 和 `reasons`。** 例如 `custom` 作品即便 9/9 也只进图鉴。计量不全时核对耗时及四项用量。
-4. **在 `ranked` 各行的 `samples` 里找作品 ID。** 有记录但页面没显示时，先检查思考档筛选，默认只看 `high`。没有记录时检查客户端映射、模型 ID 和缓存写单价。一行可能只使用该组的一部分样本。
-5. **再看 `projections` 和 `skipped`。** 前者是跨客户端估算，来源客户端为 `group[1]`，只在自由比较中手动开启。后者记录无法换算的套餐组合及原因。兼容字段 `estimates` 保留为空列表。
+| 遇到的问题 | 在报告里查什么 |
+| --- | --- |
+| 搜不到作品 | 在 `works` 查 `sample`。确认 PR 已合入 `submissions`，且[每日发布](DEVELOPMENT.md#两条发布路径)已包含该提交 |
+| 没进图鉴 | 查 `evaluation_status` 和 `checks`。单项通过为 `null`，否则给出原因。9/9 进 `gallery`，其余进 `archive` |
+| 达标却没上榜 | 查 `qualified` 和 `reasons`。核对[型号、隔离环境、耗时与用量](SPEC.md#哪些作品参与计算) |
+| 少了某个套餐 | 在 `ranked` 各行的 `samples` 找作品 ID。有记录先检查页面思考档（默认 `high`），否则查 `skipped` 的客户端、订阅和计价依据 |
+| 找不到跨客户端估算 | 查 `projections`，来源客户端是 `group[1]`。只在自由比较里手动开启。旧字段 `estimates` 为空 |
 
 ## 套餐行怎么读
 

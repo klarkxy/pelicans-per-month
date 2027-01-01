@@ -1,6 +1,6 @@
-# PPM v1 · 题面与技术契约
+# PPM v1 · 动画验收规范
 
-题面原文见 [prompt.txt](prompt.txt)。本规范只约束文件安全、语义角色接口、允许的 SMIL 动画子集与 9 项公开硬门禁；构图、画风、配色、角色比例、车轮位置/半径、场景装饰与生成方式完全自由。可直接阅读公开源码：[svg_v1.py](../scripts/svg_v1.py)、[render_probe.py](../scripts/render_probe.py)、[acceptance.py](../scripts/acceptance.py)（在独立作画沙箱中，上述脚本与本文件同处当前目录）。只交付最终的 `pelican.html`，本地辅助脚本不要提交。
+按 [prompt.txt](prompt.txt) 创作 6 秒无缝循环动画，只交付 `pelican.html`。构图、画风、配色、比例、车轮位置和大小、场景及生成方式自定。作画目录里的验收脚本与本文件同级。
 
 ## 1. 文件与结构约束
 
@@ -53,9 +53,9 @@
   - `dur` 解析为正整数毫秒，须**整除 `6000` 毫秒**且 `≥ 50 ms`（`6000 % dur_ms == 0`）。
 - **复杂度预算**：全图动画节点总数 `≤ 250`，全部动画关键帧段总数 `≤ 4000`，单帧动画 `d` 路径命令数 `≤ 2000`。
 
-## 4. 9 项公开硬门禁（Layer A 预检 + Layer B Chromium 渲染验证）
+## 4. 九项验收
 
-验收器先在 Layer A（`svg_v1.py`）校验安全白名单并重建规范 SVG，再在隔离的无头 Chromium（`render_probe.py`）中按确定性时钟步进真实渲染，逐项检验以下 **9 项硬门禁**：
+[svg_v1.py](../scripts/svg_v1.py) 先检查结构并重建 SVG，再由 [render_probe.py](../scripts/render_probe.py) 在隔离的 Chromium 中按固定时刻渲染。
 
 1. **`structure`（结构与安全预检）**：通过 Layer A 文件体积、结构、16 语义角色归属、SMIL 白名单与复杂度预算校验。
 2. **`visibility`（真实像素可见性）**：16 个必选角色在其活动窗口内均须产生足够的独立真彩色像素贡献；允许短暂合理遮挡，拒绝常驻被遮挡或与背景同色伪装。
@@ -67,28 +67,21 @@
 8. **`juggling`（三球交替抛接与同时腾空）**：分别追踪 `ball-red`、`ball-yellow`、`ball-blue`，每球完成至少一次左→右与一次右→左完整传球；持球阶段随翅膀协同移动，腾空阶段具备真实水平跨度、高点位于出手点与鹈鹕上方、向下加速度（`g > 0`）、近匀速水平速度与低抛物线残差，且存在明显的多球同时腾空窗口（拒绝串行单球伪杂技）。
 9. **`loop`（6 秒无缝循环与无瞬移）**：跨 `6s` 接缝（`t=0+ε` 与 `t=6−ε`）在视觉与运动学上平滑衔接（位置与单侧速度连续，合理接球冲量除外），且周期内与子周期重置处无隐藏瞬移跳变（允许地面纹理周期性无缝循环）。
 
-除上述 9 项硬门禁外，验收器还会顺带输出一组纯客观连续物理遥测（`profile`，如翼端扫掠幅度、腾空占比等），仅用于作品页展示观测，**不设及格线、不计分、不加权、不影响排名**。站点主图鉴直接使用 Layer A 白名单重建、剥离静态 HTML 的规范 SVG（`<img src="previews/<sample>.svg">`，原生 60 FPS，由浏览器 `<img>` 沙箱阻断脚本与外部加载）并附带 CI 离线渲染的 6 帧非谐波关键时刻总览图（`_strip.png`），绝不直接发布原始投稿 HTML。
+额外输出的 `profile` 记录翼端位移、球腾空占比等观测值，仅供展示。
 
 ## 5. 本地验收命令与退出码
 
-运行完整浏览器验收前，需安装锁定的 Python 依赖与 Chromium（Python 3.11+）：
-
-```sh
-pip install -r requirements.txt
-python3 -m playwright install chromium
-```
-
-验收命令（在独立作画沙箱目录内运行；在仓库根目录请改用 `python3 scripts/acceptance.py <路径>/pelican.html`。Windows 可将 `python3` 替换为 `python`）：
+在作画目录运行以下命令。仓库根目录下改用 `python3 scripts/acceptance.py 路径/pelican.html`。Windows 可用 `python`。
 
 ```sh
 python3 acceptance.py pelican.html
-python3 acceptance.py pelican.html --json
-python3 acceptance.py pelican.html --preflight-only
 ```
 
-| 退出码 | 含义 | 说明 |
-| ---: | --- | --- |
-| `0` | 默认模式：Layer A + Layer B **9/9 全部通过** | 若显式指定 `--preflight-only`，`0` 仅表示「仅预检通过（未做浏览器运动验收）」，不代表作品达标 |
-| `1` | 作品未通过 | Layer A 结构/白名单违规，或 9 项运动门禁中存在未通过项 |
-| `2` | 仅预检通过，**未终审** | 本机缺少匹配的 Playwright / Chromium 浏览器，未运行 Layer B 运动验收（打印「预检通过，运动未验证（未终审）」）。**退出码 `2` 不是通过！** |
-| `3` | 基础设施异常 | Chromium 启动失败、渲染超时或内部运行错误 |
+[验收器](../scripts/acceptance.py)支持 `--json` 输出详情。`--preflight-only` 只检查结构，即使返回 0 也未验证动画。
+
+| 退出码 | 完整验收结果 |
+| ---: | --- |
+| 0 | 九项全部通过 |
+| 1 | 结构、安全或运动检查未通过 |
+| 2 | 仅预检通过，缺少匹配的 Playwright 或 Chromium，安装后重测 |
+| 3 | 浏览器启动失败、渲染超时或内部错误，排查后重测 |

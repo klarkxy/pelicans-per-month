@@ -1,14 +1,6 @@
-# 投稿一只鹈鹕
+# 手动投稿
 
-**[让本地 Agent 代办（推荐）](../SUBMISSION_PROMPT.md)** · [题面和检查细则](TASK.md) · [计量规则](SPEC.md) · [开发网站或改文档](DEVELOPMENT.md)
-
-> **推荐标准投稿路径**：直接打开 [本地 Agent 提示词](../SUBMISSION_PROMPT.md) 交给能运行命令的本地 Agent，自动完成沙箱隔离、计时、用量归一化、验收与打包（支持公开 PR、匿名邮件 ZIP 和仅本地试跑）。下文为手动执行的完整步骤与格式参考。
-
-**作品投到 `submissions`，每个 PR 默认提交 1 只鹈鹕（1 个目录、2 个文件），也支持同一作者批量提交 2～10 只鹈鹕（每个目录 2 个文件）。** 只想本地试跑，可以做到第 4 步，在本机保留结果。
-
-本地、私有、型号未知或希望隐藏型号的模型均可投稿，无需查价。投稿文件和 PR 只写公开模型标识，省去私有路由、端点和本机路径。
-
-希望对公众隐藏作者身份时，请按[邮件匿名投稿](ANONYMOUS.md)发送两个附件，由仓库所有者代开 PR。请勿先从个人账号公开提交。
+想让 Agent 代办，直接复制[首页的请求](../README.md)。手动操作时，前四步用于本地试跑。之后可选[匿名邮件](ANONYMOUS.md)或第 5 步公开投稿。
 
 ## 1. 计时前准备环境
 
@@ -46,16 +38,11 @@ cp docs/prompt.txt docs/TASK.md scripts/svg_v1.py scripts/render_probe.py script
 python3 scripts/acceptance.py "$work/pelican.html"
 ```
 
-| 退出码 | 接下来做什么 |
-| --- | --- |
-| `0` | 完整验收 9/9，可以打包。单独用 `--preflight-only` 得到的 0 只表示预检通过 |
-| `1` | 查看失败项。结构或安全违规不能收录。文件合规但动作未全过，只能进入实验记录 |
-| `2` | 缺少匹配的浏览器，回到第 1 步安装后复测 |
-| `3` | 浏览器启动、渲染或运行异常，排查环境后重试 |
+完整验收返回 `0` 表示 9/9 通过。返回 `1` 时检查 `structure`，结构或安全违规会拒收，仅动作未达标可进实验记录。返回 `2` 或 `3` 时先修复环境再测。详见[验收命令](TASK.md#5-本地验收命令与退出码)。
 
 ## 4. 打包两个文件
 
-目录名为小写 GitHub 登录名、下划线和**开始作画时**的 UTC 时间。将示例换成自己的值。仅试跑可暂用 `localtest`，公开前换成真实账号并复测。
+目录名为小写 GitHub 登录名、下划线和**开始作画时**的 UTC 时间。将示例换成自己的值。本地试跑和匿名打包可暂用 `localtest`，公开前换成真实账号并复测。
 
 ```sh
 sample=submissions/alice_20261226T091703Z
@@ -86,7 +73,9 @@ cp "$work/pelican.html" "$sample/"
 | `setup` | 按第 1 步填 `clean` 或 `custom` |
 | `duration_ms` / `usage` | 总耗时毫秒和四项 Token。未知用 JSON `null`，确认为零才填 `0` |
 
-文件不超过 4096 字节。模型可含冒号，如 `example:7b`。客户端、版本和思考档各为 1 至 96 个字符，使用小写字母、数字、点、加号、连字符或下划线，以字母或数字开头。缺少 `model` 时按 `unknown` 收录，其余字段均须保留。`unknown` 和 `anonymous` 的达标作品逐份展示，仅供图鉴浏览和作品对照，不参与套餐统计。耗时和输出量已知时必须为正整数。运行收录检查，确认输出中自己的目录与验收状态正确。
+JSON 上限 4,096 字节。客户端、版本和思考档须匹配 `[a-z0-9][a-z0-9.+_-]{0,95}`。模型名另允许冒号，如 `example:7b`。已知数值均为小于 `10^12` 的非负整数，耗时和输出量须大于零。
+
+检查收录结果，核对自己的目录和验收状态。
 
 ```sh
 python3 scripts/ppm.py --require-browser
@@ -103,22 +92,14 @@ python3 scripts/check_submission.py --draft "$sample"
 
 首行是标题 `Pelican: <model> / <harness> / <effort>`，其余是正文。保留模板标签，核对版本、环境和耗时。将 `Method` 和 `Usage` 各写成一行，分别说明启动与隔离方式、视觉自查和计时范围，以及用量来源、换算和缺项。替换占位符，如实勾选原创与计量声明。
 
-同一作者需要批量提交 2～10 只鹈鹕时，可在同一分支下新增 2～10 个 `submissions/<login>_<UTC>/` 目录，并传入全部目录生成批量文案：
-
-```sh
-python3 scripts/check_submission.py --draft submissions/alice_20261226T091703Z submissions/alice_20261226T092500Z
-```
-
-批量 PR 标题须遵循 `Pelican Batch (<N>): <摘要>`，正文保留 `- Spec: v1`、`- Count: <N>`、`- Submissions: <逗号分隔目录名>`、`- Method:`、`- Usage:` 和原创确认勾选。单 PR 上限为 10 只鹈鹕，且批内和基线均不得包含重复 HTML。
+**批量投稿**时，同一作者可将 2～10 个目录一起传给 `--draft`。保留生成的 `Pelican Batch (<N>): <摘要>` 标题格式和正文标签，填好摘要与声明。每只单独计时，HTML 不得与批内或已有作品重复。
 
 已有个人 fork 且配置了 GitHub CLI 时，可在核对文件后运行以下命令。没有 fork 时，先在 GitHub 创建一个。
 
 ```sh
 login=$(gh api user --jq .login)
-# 单稿：暂存该目录的 2 个文件
+# 批量时逐个目录执行 git add
 git add -- "$sample/pelican.html" "$sample/metadata.json"
-# 批量（2～10 只）：显式暂存每个目标目录的 pelican.html 与 metadata.json（共 2 × N 个新增文件）
-# git add -- submissions/alice_20261226T091703Z/{pelican.html,metadata.json} submissions/alice_20261226T092500Z/{pelican.html,metadata.json}
 git diff --cached --name-only
 ```
 
