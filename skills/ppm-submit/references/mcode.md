@@ -120,6 +120,9 @@ beta:
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=(--effort "$PPM_EFFORT"); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -275,8 +278,8 @@ PY
     "${PROFILE_ARGS[@]}" \
     --config "$CLEAN_CFG" \
     --cwd "$SANDBOX" \
-    --model minimax/MiniMax-M4 \
-    --effort high \
+    --model "$PPM_MODEL" \
+    "${ppm_effort_args[@]}" \
     --advisor off \
     --no-ptc \
     --permission full \
@@ -284,7 +287,7 @@ PY
     --diagnostics-dir "$DIAG_DIR" \
     --timeout 1500s \
     --input - \
-    < "$SANDBOX/prompt.txt" \
+    < "$PPM_PROMPT" \
     > "$RAW_LOG"
 )
 MCODE_EXIT=$?
@@ -299,6 +302,8 @@ fi
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir        = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox       = Join-Path $RunDir "sandbox"
@@ -469,8 +474,8 @@ env["DO_NOT_TRACK"] = "1"
 cmd += [
     "--config", str(cfg_out),
     "--cwd", str(sandbox),
-    "--model", "minimax/MiniMax-M4",
-    "--effort", "high",
+    "--model", sys.argv[9],
+    *(["--effort", sys.argv[11]] if len(sys.argv) > 11 and sys.argv[11] else []),
     "--advisor", "off",
     "--no-ptc",
     "--permission", "full",
@@ -480,12 +485,12 @@ cmd += [
     "--input", "-",
 ]
 
-with open(sandbox / "prompt.txt", "rb") as fin, open(raw_log, "wb") as fout:
+with open(sys.argv[10], "rb") as fin, open(raw_log, "wb") as fout:
     proc = subprocess.run(cmd, cwd=str(sandbox), stdin=fin, stdout=fout, env=env)
 raise SystemExit(proc.returncode)
 '@
 [System.IO.File]::WriteAllText($RunnerPy, $RunnerCode, [System.Text.UTF8Encoding]::new($false))
-python $RunnerPy $ResolvedDataDir $CleanCfg $RequireProv $Sandbox $RawLog $DiagDir ("--profile=" + $McodeProfile) $Region
+python $RunnerPy $ResolvedDataDir $CleanCfg $RequireProv $Sandbox $RawLog $DiagDir ("--profile=" + $McodeProfile) $Region $PpmModel $PpmPrompt $PpmEffort
 $McodeExit = $LASTEXITCODE
 if ($McodeExit -eq 6) {
   Write-Warning "mcode exec 超时退出 (exit=6)；已保留日志与沙箱产物，若 pelican.html 合法可按 docs/SPEC.md 填 null 耗时与用量进展览馆"

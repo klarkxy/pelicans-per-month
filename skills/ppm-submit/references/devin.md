@@ -48,6 +48,7 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -88,9 +89,9 @@ EOF
       --process-model in-process \
       --respect-workspace-trust false \
       --permission-mode dangerous \
-      --model "<model-uid>" \
+      --model "$PPM_MODEL" \
       --export "$EXPORT_FILE" \
-      --prompt-file "$SANDBOX/prompt.txt" \
+      --prompt-file "$PPM_PROMPT" \
       -p
 )
 ```
@@ -102,6 +103,8 @@ EOF
 > **Windows 沙箱提示**：`devin sandbox setup` 明确提示 Windows 上 `--sandbox` 仅支持在 WSL 2 内运行，Windows 原生终端传入 `--sandbox` 或 `--permission-mode autonomous` 会直接拒绝启动。因此在原生 Windows 上请使用 `--permission-mode dangerous` 配合独立空沙箱目录，或改在 WSL 2 中执行上述 Linux 命令。
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir     = (Resolve-Path -LiteralPath $RunDir).Path
 $Sandbox    = Join-Path $RunDir "sandbox"
@@ -147,9 +150,9 @@ try {
     --process-model in-process `
     --respect-workspace-trust false `
     --permission-mode dangerous `
-    --model "<model-uid>" `
+    --model $PpmModel `
     --export $ExportFile `
-    --prompt-file (Join-Path $Sandbox "prompt.txt") `
+    --prompt-file $PpmPrompt `
     -p
 } finally {
   if ($pushed) { Pop-Location }

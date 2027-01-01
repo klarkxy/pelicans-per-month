@@ -53,7 +53,7 @@ CODEX_HOME="$ISOLATED_CODEX_HOME" codex \
   --disable memories \
   --disable image_generation \
   -C "$SANDBOX" \
-  -m gpt-5.4 \
+  -m "$PPM_MODEL" \
   debug prompt-input "hello"
 ```
 
@@ -64,6 +64,9 @@ CODEX_HOME="$ISOLATED_CODEX_HOME" codex \
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=(-c "model_reasoning_effort=\"$PPM_EFFORT\""); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -112,7 +115,7 @@ done
     -c skills.include_instructions=false \
     -c skills.bundled.enabled=false \
     -c 'approval_policy="never"' \
-    -c 'model_reasoning_effort="high"' \
+    "${ppm_effort_args[@]}" \
     --ignore-rules \
     --no-subagents \
     --disable multi_agent \
@@ -125,10 +128,10 @@ done
     --ephemeral \
     -s workspace-write \
     -C "$SANDBOX" \
-    -m gpt-5.4 \
+    -m "$PPM_MODEL" \
     --json \
     - \
-    < "$SANDBOX/prompt.txt" \
+    < "$PPM_PROMPT" \
     > "$RAW_LOG"
 )
 ```
@@ -140,6 +143,10 @@ done
 > **Windows 沙箱与审计提示**：在 Windows 原生终端的新建未受信任临时目录中，即使同时传入 `-s workspace-write` 与 `-c approval_policy="never"`，Codex 仍会静默降级为 `read-only` 沙箱并拦截写入。因此在 Windows 下直接使用 `--dangerously-bypass-approvals-and-sandbox`；**务必严格保持独立空沙箱 `$Sandbox` 隔离**，并在会话结束后逐条审计 `$RawLog`（`codex-raw.jsonl`）中的 `command_execution` 事件，确认无越界读写或外部模型调用（同时在 PR 的 `Method` 中说明实际参数）。
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+$PpmEffortArgs = @()
+if ($PpmEffort) { $PpmEffortArgs = @("-c", ('model_reasoning_effort="' + $PpmEffort + '"')) }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir  = (Resolve-Path -LiteralPath $RunDir).Path
 $Sandbox = Join-Path $RunDir "sandbox"
@@ -189,13 +196,13 @@ try {
   [Console]::OutputEncoding = $utf8NoBom
   Push-Location -LiteralPath $RunDir -ErrorAction Stop
   $pushed = $true
-  Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8 |
+  Get-Content -LiteralPath $PpmPrompt -Raw -Encoding utf8 |
     codex exec `
       -c 'cli_auth_credentials_store="file"' `
       -c project_doc_max_bytes=0 `
       -c skills.include_instructions=false `
       -c skills.bundled.enabled=false `
-      -c 'model_reasoning_effort="high"' `
+      @PpmEffortArgs `
       --ignore-rules `
       --no-subagents `
       --disable multi_agent `
@@ -208,7 +215,7 @@ try {
       --ephemeral `
       --dangerously-bypass-approvals-and-sandbox `
       -C $Sandbox `
-      -m gpt-5.4 `
+      -m $PpmModel `
       --json `
       - `
     | Out-File -LiteralPath $RawLog -Encoding utf8
@@ -273,13 +280,13 @@ try {
 Linux / macOS（bash）：
 
 ```bash
-python3 skills/ppm-submit/scripts/parse_usage.py --harness codex-cli --model gpt-5.4 "$RAW_LOG"
+python3 skills/ppm-submit/scripts/parse_usage.py --harness codex-cli --model "$PPM_MODEL" "$RAW_LOG"
 ```
 
 Windows（PowerShell）：
 
 ```powershell
-python skills/ppm-submit/scripts/parse_usage.py --harness codex-cli --model gpt-5.4 $RawLog
+python skills/ppm-submit/scripts/parse_usage.py --harness codex-cli --model $PpmModel $RawLog
 ```
 
 ## 注意事项与常见坑

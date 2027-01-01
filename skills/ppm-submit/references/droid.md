@@ -37,6 +37,9 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=(-r "$PPM_EFFORT"); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -60,14 +63,14 @@ EOF
   unset OLDPWD
   droid exec \
     --cwd "$SANDBOX" \
-    -f "$SANDBOX/prompt.txt" \
+    -f "$PPM_PROMPT" \
     --auto medium \
     --disable-builtin-skills \
     --settings "$CLEAN_CFG" \
     --no-telemetry \
     --no-cloud-sync \
-    -m claude-opus-5-6 \
-    -r high \
+    -m "$PPM_MODEL" \
+    "${ppm_effort_args[@]}" \
     -o json \
     > "$RAW_LOG"
 )
@@ -76,6 +79,10 @@ EOF
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+$PpmEffortArgs = @()
+if ($PpmEffort) { $PpmEffortArgs = @("-r", $PpmEffort) }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir   = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox  = Join-Path $RunDir "sandbox"
@@ -105,14 +112,14 @@ try {
   $pushed = $true
   droid exec `
     --cwd $Sandbox `
-    -f (Join-Path $Sandbox "prompt.txt") `
+    -f $PpmPrompt `
     --auto medium `
     --disable-builtin-skills `
     --settings $CleanCfg `
     --no-telemetry `
     --no-cloud-sync `
-    -m claude-opus-5-6 `
-    -r high `
+    -m $PpmModel `
+    @PpmEffortArgs `
     -o json `
     | Out-File -LiteralPath $RawLog -Encoding utf8
 } finally {

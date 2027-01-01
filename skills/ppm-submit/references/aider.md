@@ -29,6 +29,9 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=(--reasoning-effort "$PPM_EFFORT"); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -46,9 +49,9 @@ touch "$SANDBOX/pelican.html"
   unset OLDPWD
   aider \
     --config "$EMPTY_CFG" \
-    --model anthropic/claude-opus-5.5 \
-    --weak-model anthropic/claude-opus-5.5 \
-    --reasoning-effort high \
+    --model "$PPM_MODEL" \
+    --weak-model "$PPM_MODEL" \
+    "${ppm_effort_args[@]}" \
     --yes-always \
     --no-git \
     --no-auto-commits \
@@ -68,7 +71,7 @@ touch "$SANDBOX/pelican.html"
     --read render_probe.py \
     --read acceptance.py \
     --read ppm.py \
-    --message-file "$SANDBOX/prompt.txt" \
+    --message-file "$PPM_PROMPT" \
     pelican.html \
     > "$RAW_LOG" 2>&1
 )
@@ -77,6 +80,10 @@ touch "$SANDBOX/pelican.html"
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+$PpmEffortArgs = @()
+if ($PpmEffort) { $PpmEffortArgs = @("--reasoning-effort", $PpmEffort) }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir   = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox  = Join-Path $RunDir "sandbox"
@@ -102,9 +109,9 @@ try {
   $pushed = $true
   aider `
     --config $EmptyCfg `
-    --model anthropic/claude-opus-5.5 `
-    --weak-model anthropic/claude-opus-5.5 `
-    --reasoning-effort high `
+    --model $PpmModel `
+    --weak-model $PpmModel `
+    @PpmEffortArgs `
     --yes-always `
     --no-git `
     --no-auto-commits `
@@ -124,7 +131,7 @@ try {
     --read render_probe.py `
     --read acceptance.py `
     --read ppm.py `
-    --message-file (Join-Path $Sandbox "prompt.txt") `
+    --message-file $PpmPrompt `
     pelican.html `
     2>&1 | Out-File -LiteralPath $RawLog -Encoding utf8
 } finally {

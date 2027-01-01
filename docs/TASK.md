@@ -55,7 +55,7 @@
 
 ## 4. 九项验收
 
-[svg_v1.py](../scripts/svg_v1.py) 先检查结构并重建 SVG，再由 [render_probe.py](../scripts/render_probe.py) 在隔离的 Chromium 中按固定时刻渲染。
+`svg_v1.py` 先检查结构并重建 SVG，再由 `render_probe.py` 在隔离的 Chromium 中按固定时刻渲染。
 
 1. **`structure`（结构与安全预检）**：通过 Layer A 文件体积、结构、16 语义角色归属、SMIL 白名单与复杂度预算校验。
 2. **`visibility`（真实像素可见性）**：16 个必选角色在其活动窗口内均须产生足够的独立真彩色像素贡献；允许短暂合理遮挡，拒绝常驻被遮挡或与背景同色伪装。
@@ -77,7 +77,7 @@
 python3 acceptance.py pelican.html
 ```
 
-[验收器](../scripts/acceptance.py)支持 `--json` 输出详情。`--preflight-only` 只检查结构，即使返回 0 也未验证动画。
+`acceptance.py` 支持 `--json` 输出详情。`--preflight-only` 只检查结构，即使返回 0 也未验证动画。
 
 | 退出码 | 完整验收结果 |
 | ---: | --- |

@@ -1,12 +1,13 @@
-# Cursor CLI / Grok Build CLI（`cursor-cli`）纯净运行配方
+# Cursor CLI 与 Grok Build CLI
 
-> **官方入口说明**：当前访问 `https://cursor.com/cli` 与 `https://cursor.com/docs/cli/*` 已统一指向联合命令行安装与文档体系（`https://x.ai/cli/unified/install.sh` / [docs.grok.com/build](https://docs.grok.com/build/overview)），安装脚本会部署 `agent-host` 并提供 `grok`、`agent`、`cursor-agent` 命令入口。本配方所有参数均严格核实自官方 `docs.grok.com/build/cli/*` 与 `settings/reference` 文档。
+共用启动参数时仍按实际渠道分别记录。先核对登录渠道和命令入口，将可执行命令（如 `agent` 或 `grok`）填入 `PPM_CLI` / `$PpmCli`。不要仅凭命令别名或模型名判断渠道。
 
 ## 概览
 
 | 项目 | 说明 |
 | --- | --- |
-| 建议 `harness` ID | `cursor-cli`（若使用原生 `grok` 渠道与模型，也可按实际客户端如实填写 `grok-build`，保持同组一致） |
+| Cursor 渠道 | `cursor-cli`，匹配 Cursor 套餐 |
+| 原生 Grok Build 渠道 | `grok-build`，匹配 SuperGrok 套餐 |
 | 版本查看命令 | `agent version` 或 `grok version`（取纯版本号写入 `metadata.json` 的 `version`） |
 | 纯净隔离等级 | **条件纯净 / 需人工确认**（使用 `XAI_API_KEY` + 独立 `GROK_HOME` + 关闭 `.cursor/` 与 `.claude/` 兼容扫描器 + `--no-subagents --no-memory --no-plan --disable-web-search` 可实现 `"clean"`；若使用浏览器 OAuth 登录且复用默认 `~/.grok`，须在启动前用 `grok inspect --json` 核实零规则/零插件/零 MCP/零技能，否则必须标 `"custom"`） |
 | 推荐原始输出 | `--output-format json`（结束时输出单个 JSON 对象）或 `--output-format streaming-json`（JSONL 事件流） |
@@ -30,6 +31,9 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}" "${PPM_CLI:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=(--effort "$PPM_EFFORT"); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -40,7 +44,7 @@ for f in prompt.txt TASK.md svg_v1.py render_probe.py acceptance.py ppm.py; do
   [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
 done
 
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
+PROMPT_TEXT="$(cat "$PPM_PROMPT")"
 
 # API Key 隔离示例（若复用默认登录态，请去掉 GROK_HOME 并先用 grok inspect --json 确认环境干净）
 (
@@ -58,7 +62,7 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
   GROK_CLAUDE_AGENTS_ENABLED=0 \
   GROK_CLAUDE_MCPS_ENABLED=0 \
   GROK_CLAUDE_HOOKS_ENABLED=0 \
-  grok \
+  "$PPM_CLI" \
     --cwd "$SANDBOX" \
     --no-auto-update \
     --no-plan \
@@ -66,8 +70,8 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
     --no-memory \
     --disable-web-search \
     --always-approve \
-    -m grok-4.7 \
-    --effort high \
+    -m "$PPM_MODEL" \
+    "${ppm_effort_args[@]}" \
     --output-format json \
     -p "$PROMPT_TEXT" \
     > "$RAW_LOG"
@@ -79,6 +83,11 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+if (-not $PpmCli) { throw '请按操作手册设置 $PpmCli' }
+$PpmEffortArgs = @()
+if ($PpmEffort) { $PpmEffortArgs = @("--effort", $PpmEffort) }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir    = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox   = Join-Path $RunDir "sandbox"
@@ -91,7 +100,7 @@ foreach ($f in @("prompt.txt", "TASK.md", "svg_v1.py", "render_probe.py", "accep
   if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "缺少 $p" }
 }
 
-$PromptText = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $Sandbox "prompt.txt")
+$PromptText = Get-Content -Raw -Encoding utf8 -LiteralPath $PpmPrompt
 $Overrides = @{
   GROK_HOME                  = $CleanHome
   GROK_DISABLE_AUTOUPDATER   = "1"
@@ -119,7 +128,7 @@ try {
   [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
   Push-Location -LiteralPath $Sandbox -ErrorAction Stop
   $pushed = $true
-  grok `
+  & $PpmCli `
     --cwd $Sandbox `
     --no-auto-update `
     --no-plan `
@@ -127,8 +136,8 @@ try {
     --no-memory `
     --disable-web-search `
     --always-approve `
-    -m grok-4.7 `
-    --effort high `
+    -m $PpmModel `
+    @PpmEffortArgs `
     --output-format json `
     -p $PromptText `
     | Out-File -LiteralPath $RawLog -Encoding utf8
@@ -148,13 +157,11 @@ try {
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射
 
-**诚实说明（不编造未公开字段）**：
-
 - 官方 [Headless & Scripting](https://docs.grok.com/build/cli/headless-scripting) 文档确认了 `--output-format json` 与 `--output-format streaming-json`，但**未公布 CLI stdout JSON 的精确四栏 Token Usage Schema**（交互式 `/usage` 仅显示额度统计）。
 - 因此内置 `parse_usage.py` 暂不为该 CLI 预设猜测性的字段解析规则。
 - 运行结束后，请直接检查保存的 `$RAW_LOG` / `$RawLog` 原始 JSON：
   1. 若当前版本的实际 JSON 输出中**明确包含**可核验的精确四栏 Token 计数（且能确认普通输入是否已含缓存读/写、输出是否含推理、无不可拆分的 1 小时缓存写），请按 `docs/SPEC.md` 规则手工核算并在 PR 正文 `Usage` 行写明原始字段路径与换算方式。
-  2. 若输出中**缺少 Token 明细**、仅有总计或无法拆分缓存读/写与普通输入，**必须将不可核实的栏位填 `null`**（切勿将未知项填 `0` 或按字符数估算）；作品仍可正常收录并在展览馆展示！
+  2. 若输出中**缺少 Token 明细**、仅有总计或无法拆分缓存读/写与普通输入，**必须将不可核实的栏位填 `null`**（切勿将未知项填 `0` 或按字符数估算）；动画达标后仍可进图鉴。
 
 ## 官方文档与注意事项
 
