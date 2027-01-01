@@ -148,7 +148,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`--model <provider/name>`（例如 `openai/gpt-6-astra`、`anthropic/claude-opus-5-5`；`--mode` 也接受同样模型 ID）。写入 `metadata.json` 的 `model` 时，请去掉 `provider/` 前缀并对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列（如 `gpt-6-astra`、`claude-opus-5.5`）。
+- **模型**：`--model <provider/name>`（例如 `openai/gpt-6-astra`、`anthropic/claude-opus-5-5`；`--mode` 也接受同样模型 ID）。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`--effort <level>`（如 `medium`、`high`、`xhigh` 等，仅接受所选模型支持的档位；在 `-x` 模式下必须与 `--model` 同传）。未指定时按模型默认档位运行，如实写入 `metadata.json` 的 `effort`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

@@ -94,7 +94,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m` / `--model <model>`。填写 `metadata.json` 的 `model` 时请尽量对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 中 `data/adopted.csv` 的 `served_model` 列（例如 `qwen3.8-max`、`qwen4-max`、`qwen3.7-plus`）。
+- **模型**：`-m` / `--model <model>`。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：当前 Qwen Code 主命令未提供独立的顶层 `--effort` CLI 参数；推理强度默认由配置文件 `model.reasoningEffort`（`low` / `medium` / `high` 等）或模型默认行为决定（注意 Qwen OAuth 路线不应用 `model.generationConfig`）。`metadata.json` 的 `effort` 请按实际生效档位如实填写，未显式切换时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

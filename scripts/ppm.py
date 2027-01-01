@@ -301,7 +301,20 @@ def public_art(svg):
             _serialize_svg(svg) + b'</body></html>\n')
 
 
+UNIDENTIFIED_MODELS = {'unknown', 'anonymous'}
+
+
+def model_id(value):
+    require(value is None or isinstance(value, str), 'model')
+    parts = (value or '').replace('\\', '/').split('/')
+    name = next((part.strip().lower() for part in reversed(parts) if part.strip()), 'unknown')
+    require(re.fullmatch(r'[a-z0-9][a-z0-9.+_:-]{0,95}', name), 'model')
+    return name
+
+
 def public_metadata(meta):
+    require(isinstance(meta, dict), 'metadata')
+    meta = dict(meta, model=model_id(meta.get('model')))
     return (json.dumps(meta, ensure_ascii=True, sort_keys=True, indent=2) + '\n').encode('ascii')
 
 
@@ -349,13 +362,14 @@ def _validate_entries(folder):
         if anonymous:
             require(path.read_bytes().replace(b'\r\n', b'\n') == public_metadata(m),
                     'anonymous metadata must be prepared with scripts/relay.py')
+        require(isinstance(m, dict), d)
+        m['model'] = model_id(m.get('model'))
         require(
-            isinstance(m, dict)
-            and set(m) == {*GROUP, 'version', 'setup', 'duration_ms', 'usage', 'spec'}
+            set(m) == {*GROUP, 'version', 'setup', 'duration_ms', 'usage', 'spec'}
             and m['spec'] == 'v1',
             d,
         )
-        for k in (*GROUP, 'version'):
+        for k in ('harness', 'effort', 'version'):
             require(
                 isinstance(m[k], str)
                 and re.fullmatch(r'[a-z0-9][a-z0-9.+_-]{0,95}', m[k]),
@@ -453,6 +467,8 @@ def samples(folder, *, browser=True, preview_dir=None, session=None, evaluate_sa
             or not sum(u[k] or 0 for k in FIELDS[:3])
         ):
             reasons.append('计量不完整')
+        if m['model'] in UNIDENTIFIED_MODELS:
+            reasons.append('型号未知或已隐藏')
         if m['setup'] != 'clean':
             reasons.append('非纯净环境')
         return dict(
@@ -945,6 +961,8 @@ def report(entries, root):
             result['archive'].append(s['sample'])
             continue
         result['gallery'].append(s['sample'])
+        if s['model'] in UNIDENTIFIED_MODELS:
+            continue
         usage = s.get('usage') or {}
         if (
             s.get('qualified')

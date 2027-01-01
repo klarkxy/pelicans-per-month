@@ -148,7 +148,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型与提供方**：`--provider <PROVIDER>` 与 `--model <MODEL>`（覆盖 `GOOSE_PROVIDER` 与 `GOOSE_MODEL`）。填写 `metadata.json` 的 `model` 时请对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列。
+- **模型与提供方**：`--provider <PROVIDER>` 与 `--model <MODEL>`（覆盖 `GOOSE_PROVIDER` 与 `GOOSE_MODEL`）。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：Goose CLI 未提供统一顶层 `--effort` 参数，而按 Provider 环境变量控制（均来自官方文档 `environment-variables.md`）：
   - Anthropic / Databricks：`CLAUDE_THINKING_TYPE`（`adaptive`、`enabled` 或 `disabled`）
   - Gemini 3：`GEMINI3_THINKING_LEVEL`（`low` 或 `high`）

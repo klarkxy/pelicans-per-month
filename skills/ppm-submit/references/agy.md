@@ -131,10 +131,10 @@ try {
 
 ## 模型与思考档参数
 
-- **模型 slug 与 `metadata.json` 映射**：先运行 `agy models` 查看可用模型 slug。`agy models` 的 Gemini 模型 slug **自带思考档后缀**，填写 `metadata.json` 时请将模型名与档位拆分，并对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列：
+- **模型 slug 与 `metadata.json` 映射**：先用 `agy models` 查看可用模型。下列 Gemini slug 的思考档单独填入 `effort`，模型名按[模型标识](../../../docs/SPEC.md#模型标识)填写。
   - `gemini-4-neon-{low,medium,high,xhigh}` → `metadata.json` 填 `"model": "gemini-4-neon"` 与对应 `"effort"`
   - `gemini-4-carbon-{low,medium,high}` → `metadata.json` 填 `"model": "gemini-4-carbon"` 与对应 `"effort"`
-  - `gemini-helium-{low,medium,high,xhigh}` → `metadata.json` **映射为 `"model": "gemini-4-helium"`** 与对应 `"effort"`
+  - `gemini-helium-{low,medium,high,xhigh}` → `metadata.json` 填 `"model": "gemini-helium"` 与对应 `"effort"`
   - `gemini-4-hydrogen-{low,medium,high,xhigh}` → `metadata.json` 填 `"model": "gemini-4-hydrogen"` 与对应 `"effort"`
   - **切勿选择多模型协作的 `Orchestrator`**（如 `gemini-pro-orchestrator-neon`、`gemini-pro-orchestrator`），因为 `docs/SPEC.md` 要求单次挑战固定单一实际模型。
 - **思考档**：选用上述带档位后缀的 `--model` slug 时即固定对应思考档；CLI 亦提供 `--effort <level>`（`none`、`low`、`medium`、`high`、`xhigh`、`max`，不同模型支持子集不同），请将实际生效档位写入 `metadata.json` 的 `effort`。
