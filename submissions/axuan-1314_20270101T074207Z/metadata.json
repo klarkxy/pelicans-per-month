@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "ooa",
+  "harness": "dsh-subagent",
+  "version": "44.11.5",
+  "setup": "custom",
+  "effort": "default",
+  "duration_ms": 856620,
+  "usage": {
+    "input": 133481,
+    "cache_read": 6630656,
+    "cache_write": 0,
+    "output": 109790
+  }
+}
