@@ -143,7 +143,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m <model>`（或 `--model <model>`），可先运行 `gemini --list-models` 查看当前账号可用模型 ID。`metadata.json` 的 `model` 必须对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列，切勿使用会自动路由多个底层模型的 `auto` 别名。
+- **模型**：`-m <model>`（或 `--model <model>`），可先运行 `gemini --list-models` 查看当前账号可用模型 ID。请固定单一模型，避免使用自动路由的 `auto`。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：Gemini CLI 无独立的 `--effort` 命令行参数；未在 `modelConfigs.customOverrides` 中自定义 `thinkingConfig.thinkingLevel` 时，按所选模型的默认思考配置运行，`metadata.json` 的 `effort` 填 `default`（或若在配置覆盖中显式设定了档位，则填对应小写档位名）。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

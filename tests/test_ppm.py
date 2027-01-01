@@ -132,6 +132,42 @@ class DummySession:
 
 @patch.dict('ppm.CLIENT_PLANS', {'cli': {'p1', 'example', 'p_named', 'p_blank', 'p_space', 'p_missing'}})
 class Tests(unittest.TestCase):
+    def test_open_model_identifiers(self):
+        from ppm import public_metadata
+        with TemporaryDirectory() as tmp:
+            folder = Path(tmp) / 'alice_20261226T110000Z'
+            folder.mkdir()
+            (folder / 'pelican.html').write_bytes(HTML)
+            meta = dict(spec='v1', harness='cli', version='1', effort='high', setup='clean',
+                        duration_ms=1000, usage=batch(1)[0]['usage'])
+            path = folder / 'metadata.json'
+            for raw, expected in [('gateway/org/Qwen3:32B/', 'qwen3:32b'),
+                                  (r'C:\models\Local-Q4_K_M.gguf', 'local-q4_k_m.gguf'),
+                                  ('Anonymous', 'anonymous'), (None, 'unknown'), ('', 'unknown')]:
+                with self.subTest(raw=raw), patch('ppm.evaluate_bytes', return_value=fake_eval()):
+                    data = dict(meta, model=raw)
+                    path.write_text(json.dumps(data), encoding='utf8')
+                    self.assertEqual(json.loads(public_metadata(data))['model'], expected)
+                    row, = samples(tmp, browser=False)
+                    self.assertEqual(row['model'], expected)
+                    self.assertEqual(row['qualified'], expected not in ('unknown', 'anonymous'))
+            for bad in [dict(model=42), dict(model='bad/<tag>'), dict(model='x' * 97),
+                        dict(model='ok', harness='cli:bad')]:
+                path.write_text(json.dumps({**meta, **bad}), encoding='utf8')
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    list(samples(tmp, browser=False))
+
+    def test_unidentified_models_stay_in_gallery_only(self):
+        rows = [dict(s, model=model, qualified=True) for model in ('anonymous', 'unknown') for s in batch(2)]
+        for i, row in enumerate(rows):
+            row['sample'] = f'work{i}'
+        plans = {s['model']: [dict(P, plan_id='test')] for s in rows}
+        with patch('ppm.upstream', return_value=(dict(C, updatedAt='test'), plans, {})):
+            out = report(rows, None)
+        self.assertEqual(out['gallery'], [s['sample'] for s in rows])
+        for key in ('ranked', 'projections', 'estimates', 'skipped'):
+            self.assertEqual(out[key], [])
+
     def test_client_scope(self):
         plans = {'test': [dict(P, plan_id=k) for k in (
             'google_ai_pro_us', 'google_ai_ultra_20x_us', 'devin_pro', 'devin_max', 'devin_max_extra')]}

@@ -248,7 +248,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m <provider/model>` 或 `-m <provider/model>#<variant>`（例如 `opencode-go/deepseek-v4.1-flash#high`、`opencode-go/hy4-flash#none`），可运行 `opencode models --standalone` 查询可用列表。写入 `metadata.json` 的 `model` 时请**去掉 `provider/` 前缀与 `#variant` 后缀**，并严格对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列。
+- **模型**：`-m <provider/model>` 或 `-m <provider/model>#<variant>`（例如 `opencode-go/deepseek-v4.1-flash#high`、`opencode-go/hy4-flash#none`），可运行 `opencode models --standalone` 查询可用列表。将 CLI 的 `#variant` 单独记入 `effort`，保留模型自身的标签。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：OpenCode v2.x 通过 `#<variant>` 指定（如 `#none`、`#minimal`、`#low`、`#medium`、`#high`、`#xhigh`、`#max`；可用 `models.json` 中的 `reasoning_options` 核对各模型支持的取值）。将实际生效档位写入 `metadata.json` 的 `effort`；模型无思考变体或使用默认档时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

@@ -171,7 +171,7 @@ Write-Output "Wire log: $WireLog"
 
 ## 模型与思考档参数
 
-- **模型**：`-m` / `--model <alias>`（引用 `$KIMI_CODE_HOME/config.toml` 中 `[models.<alias>]` 的别名，如 `kimi-code/k3.1-pro`、`kimi-code/k3.2-flash`、`kimi-code/k3`），或通过 `KIMI_MODEL_NAME` + `KIMI_MODEL_API_KEY` 临时定义。写入 `metadata.json` 的 `model` 时请对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列（如 `kimi-k3`、`kimi-k3.1-pro`、`kimi-k2.7-code`；尚未收录的新型号沿用小写规范 ID 如 `kimi-k3.2-flash`）。
+- **模型**：`-m` / `--model <alias>`（引用 `$KIMI_CODE_HOME/config.toml` 中 `[models.<alias>]` 的别名，如 `kimi-code/k3.1-pro`、`kimi-code/k3.2-flash`、`kimi-code/k3`），或通过 `KIMI_MODEL_NAME` + `KIMI_MODEL_API_KEY` 临时定义。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：通过环境变量 `KIMI_MODEL_THINKING_EFFORT`（可选值依模型 `support_efforts` 而定，如 `k3.1-pro` / `k3.2-flash` 支持 `low`、`high`、`max`）强制覆盖 `config.toml` 的 `[thinking] effort`（作用于 `kimi` 提供方）；未显式设置时沿用 `config.toml` 或模型默认档，如实写入 `metadata.json` 的 `effort`。注意：`wire.jsonl` 中首条 `profile.bind.thinkingEffort` 显示的是配置文件基准值，而每条 `type == "llm.request"` 的 `thinkingEffort` 字段记录实际生效并发送给服务端的思考档，审计时应以 `llm.request.thinkingEffort` 为准。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

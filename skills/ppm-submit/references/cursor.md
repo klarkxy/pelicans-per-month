@@ -143,7 +143,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m` / `--model <MODEL>`（可用 `grok models` 查看当前账号可用模型 ID）。请勿使用 `Auto` 自动路由，确保单次挑战固定同一模型，并在 `metadata.json` 的 `model` 中对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列（如 `grok-4.7`、`composer-2.5`、`claude-opus-5.5` 等）。
+- **模型**：`-m` / `--model <MODEL>`（可用 `grok models` 查看当前账号可用模型 ID）。请勿使用 `Auto` 自动路由，确保单次挑战固定同一模型。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`--effort <LEVEL>`（具体可用档位以所选模型为准）；模型不支持思考档时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

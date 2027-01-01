@@ -1490,7 +1490,7 @@ class ParseUsageTests(unittest.TestCase):
         for alias in ("mcode", "minimax-code", "mcode-cli"):
             out = parse_usage.parse_log(alias, stream)
             self.assertEqual(out["harness"], "mcode")
-            self.assertEqual(out["model"], "minimax/MiniMax-M3.1-Flash")
+            self.assertEqual(out["model"], "minimax-m3.1-flash")
             self.assertEqual(
                 out["usage"],
                 {"input": 29583, "cache_read": 521728, "cache_write": 0, "output": 25329},
@@ -1901,7 +1901,7 @@ class ParseUsageTests(unittest.TestCase):
         ]
         out = parse_usage.parse_log("kimi-code", "\n".join(lines))
         self.assertEqual(out["harness"], "kimi-code")
-        self.assertEqual(out["model"], "kimi-code/k3.2-flash")
+        self.assertEqual(out["model"], "k3.2-flash")
         self.assertEqual(
             out["usage"],
             {"input": 14354, "cache_read": 20939, "cache_write": 0, "output": 6120},

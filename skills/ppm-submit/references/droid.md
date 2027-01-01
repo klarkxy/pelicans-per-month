@@ -123,7 +123,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m` / `--model <id>`，支持 Factory 托管模型 ID 或 BYOK 自定义模型（`custom:<id>`，可通过 `droid exec --help` 查看精确列表）。不要同时开启 `--mission` 或 `--spec-model` 混用多模型，确保单次挑战固定同一模型。填写 `metadata.json` 的 `model` 时请对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列。
+- **模型**：`-m` / `--model <id>`，支持 Factory 托管模型 ID 或 BYOK 自定义模型（`custom:<id>`，可通过 `droid exec --help` 查看精确列表）。为固定单一模型，关闭 `--mission` 和 `--spec-model`。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`-r` / `--reasoning-effort <level>`（注意：在 `droid exec` 中 `-r` 表示 `--reasoning-effort`，与交互模式下 `-r` 表示 `--resume` 不同）。支持档位视模型而定（官方目录涵盖 `none`、`off`、`dynamic`、`minimal`、`low`、`medium`、`high`、`xhigh`、`max`）；对 `custom:` BYOK 模型该参数不生效。如实填写到 `metadata.json` 的 `effort`，未支持时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

@@ -1,6 +1,7 @@
 import { $, esc, icon, model, unique } from './ui.js'
 import { previewUrl, stripPreviewUrl } from './model.js'
 import { credit } from './attribution.js'
+import { isPlaceholderModel } from './tiers.js'
 
 // A site mark, independent of the submitted artwork.
 export const mark = `<svg class="brand-mark" viewBox="0 0 56 52" aria-hidden="true"
@@ -73,7 +74,8 @@ export function artworkControls(reduce) {
 
 export function cover(works, ranked, open) {
   const latest = [...works].reverse()
-  const examples = unique(latest.map((w) => w.model))
+  const models = unique(latest.map((w) => w.model)).filter((m) => !isPlaceholderModel(m))
+  const examples = models
     .slice(0, 3)
     .map((m) => latest.find((s) => s.model === m))
   for (const w of latest) {
@@ -82,7 +84,7 @@ export function cover(works, ranked, open) {
   }
   const summary = [
     ['layers', unique(ranked.map((r) => r.plan)).length, '个套餐情景'],
-    ['panels-top-left', unique(works.map((w) => w.model)).length, '款模型'],
+    ['panels-top-left', models.length, '款模型'],
   ]
   $('cover').innerHTML = `<div class="intro">
     <h1>AI 订阅月产量榜</h1>

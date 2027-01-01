@@ -106,8 +106,9 @@ export const unique = (a) => [...new Set(a)]
 export const fmt = (n) =>
   n.toLocaleString('en-US', { maximumFractionDigits: 3 })
 export const usd = (c) => '$' + (c / 100).toFixed(2).replace(/\.00$/, '')
-export const model = (m) =>
-  m
+export const model = (m) => {
+  if (m.includes(':')) return m
+  return m
     .replaceAll('-', ' ')
     .replace(/\b[a-z]/g, (x) => x.toUpperCase())
     .replace(/^Gpt\b/, 'GPT')
@@ -116,6 +117,7 @@ export const model = (m) =>
     .replace(/^Subq\b/, 'SubQ')
     .replace(/^Deepseek\b/, 'DeepSeek')
     .replace(/^Minimax\b/, 'MiniMax')
+}
 export const quantity = (r, id) =>
   id === 'ppm' ? fmt(r.ppm) : r[id].toFixed(3)
 export const label = (r) =>

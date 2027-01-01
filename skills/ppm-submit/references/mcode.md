@@ -496,10 +496,10 @@ if ($McodeExit -eq 6) {
 
 ## 模型与思考档参数
 
-- **模型**：`--model <provider/model>`。MiniMax 托管套餐常见模型与上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) `served_model` 对齐关系如下：
+- **模型**：`--model <provider/model>`。以下是[模型标识](../../../docs/SPEC.md#模型标识)示例。
   - `minimax/MiniMax-M3.1-Flash` → `metadata.json` 填 `"model": "minimax-m3.1-flash"`
   - `minimax/MiniMax-M4` → `metadata.json` 填 `"model": "minimax-m4"`
-  - `minimax/DeepSeek-Flash` → `metadata.json` 填 `"model": "deepseek-v4.1-flash"`
+  - `minimax/DeepSeek-Flash` → `metadata.json` 填 `"model": "deepseek-flash"`
   - `minimax/MiniMax-M3` → `metadata.json` 填 `"model": "minimax-m3"`
 - **思考档**：`--effort <level>`。支持档位以所选模型目录为准（例如 `MiniMax-M4` 支持 `low`/`medium`/`high`/`xhigh`/`max`；`MiniMax-M3.1-Flash` 与 `DeepSeek-Flash` 支持 `low`/`medium`/`high`/`xhigh`/`max`/`default`）；未支持思考档时填 `default`。
 

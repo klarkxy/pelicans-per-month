@@ -1,4 +1,5 @@
 import { credit } from './attribution.js'
+import { isPlaceholderModel } from './tiers.js'
 
 const USAGE_FIELDS = ['input', 'cache_read', 'cache_write', 'output']
 
@@ -234,6 +235,7 @@ export function pickMedianSample(samples, weights = null) {
 }
 
 export function galleryGroupKey(work) {
+  if (isPlaceholderModel(work?.model)) return JSON.stringify([work.sample])
   return JSON.stringify([
     work?.model ?? '',
     work?.harness ?? '',

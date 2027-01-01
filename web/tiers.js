@@ -84,6 +84,8 @@ export function normalizeRole(requested) {
   return null
 }
 
+export const isPlaceholderModel = (id) => id === 'unknown' || id === 'anonymous'
+
 export function modelRole(id) {
   const key = String(id ?? '')
     .trim()
@@ -156,6 +158,7 @@ export function coverage({
 }) {
   const groups = new Map()
   for (const w of galleryWorks) {
+    if (isPlaceholderModel(w.model)) continue
     if (!groups.has(w.model)) groups.set(w.model, [])
     groups.get(w.model).push(w)
   }
