@@ -151,6 +151,11 @@ class Tests(unittest.TestCase):
                     row, = samples(tmp, browser=False)
                     self.assertEqual(row['model'], expected)
                     self.assertEqual(row['qualified'], expected not in ('unknown', 'anonymous'))
+            path.write_text(json.dumps(meta), encoding='utf8')
+            self.assertEqual(json.loads(public_metadata(meta))['model'], 'unknown')
+            row, = samples(tmp, browser=False)
+            self.assertEqual(row['model'], 'unknown')
+            self.assertFalse(row['qualified'])
             for bad in [dict(model=42), dict(model='bad/<tag>'), dict(model='x' * 97),
                         dict(model='ok', harness='cli:bad')]:
                 path.write_text(json.dumps({**meta, **bad}), encoding='utf8')
