@@ -7,7 +7,7 @@
 | 搜不到作品 | 在 `works` 查 `sample`。确认 PR 已合入 `submissions`，且[每日发布](DEVELOPMENT.md#两条发布路径)已包含该提交 |
 | 没进图鉴 | 查 `evaluation_status` 和 `checks`。单项通过为 `null`，否则给出原因。9/9 进 `gallery`，其余进 `archive` |
 | 达标却没上榜 | 查 `qualified` 和 `reasons`。核对[型号、隔离环境、耗时与用量](SPEC.md#哪些作品参与计算) |
-| 少了某个套餐 | 在 `ranked` 各行的 `samples` 找作品 ID。有记录先检查页面思考档（默认 `high`），否则查 `skipped` 的客户端、订阅和计价依据 |
+| 少了某个套餐 | 在 `ranked` 各行的 `samples` 找作品 ID。有记录先检查页面思考档（默认 `high`），否则核对[客户端映射](SPEC.md#客户端与套餐)，再查 `projections` 和 `skipped` |
 | 找不到跨客户端估算 | 查 `projections`，来源客户端是 `group[1]`。只在自由比较里手动开启。旧字段 `estimates` 为空 |
 
 ## 套餐行怎么读

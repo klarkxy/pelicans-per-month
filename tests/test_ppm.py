@@ -4,6 +4,7 @@ import hashlib
 import io
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -117,6 +118,23 @@ def batch(n=5, k=2):
         )
         for i in range(n)
     ]
+
+
+class SubmissionDocsTests(unittest.TestCase):
+    def test_documented_client_coverage(self):
+        from ppm import CLIENT_PLANS
+
+        spec = (ROOT / 'docs/SPEC.md').read_text(encoding='utf8')
+        guide = (ROOT / 'skills/ppm-submit/SKILL.md').read_text(encoding='utf8')
+        recipes = set(re.findall(r'\(references/[^)]+\) *\| *`([a-z0-9-]+)`', guide))
+        self.assertTrue({'cursor-cli', 'grok-build'} <= recipes)
+
+        def ids(label):
+            row = next(line for line in spec.splitlines() if line.startswith('| ' + label))
+            return set(re.findall(r'`([a-z0-9-]+)`', row))
+
+        self.assertEqual(ids('已有套餐映射'), set(CLIENT_PLANS))
+        self.assertEqual(ids('有配方，暂无套餐映射'), recipes - CLIENT_PLANS.keys())
 
 
 class DummySession:

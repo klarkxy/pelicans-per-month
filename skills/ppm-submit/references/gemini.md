@@ -40,6 +40,7 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -72,10 +73,10 @@ EOF
       --allowed-mcp-server-names __none__ \
       --approval-mode yolo \
       --skip-trust \
-      -m gemini-3.1-pro-preview \
+      -m "$PPM_MODEL" \
       -o json \
       -p "" \
-      < "$SANDBOX/prompt.txt" \
+      < "$PPM_PROMPT" \
       > "$RAW_LOG"
 )
 ```
@@ -83,6 +84,8 @@ EOF
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir   = (Resolve-Path -LiteralPath $RunDir).Path
 $Sandbox  = Join-Path $RunDir "sandbox"
@@ -122,13 +125,13 @@ try {
   [Environment]::SetEnvironmentVariable("GEMINI_SYSTEM_MD", $null, "Process")
   Push-Location -LiteralPath $Sandbox -ErrorAction Stop
   $pushed = $true
-  Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8 |
+  Get-Content -LiteralPath $PpmPrompt -Raw -Encoding utf8 |
     gemini `
       -e none `
       --allowed-mcp-server-names __none__ `
       --approval-mode yolo `
       --skip-trust `
-      -m gemini-3.1-pro-preview `
+      -m $PpmModel `
       -o json `
       -p "" `
     | Out-File -LiteralPath $RawLog -Encoding utf8

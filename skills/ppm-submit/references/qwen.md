@@ -27,6 +27,7 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -45,9 +46,9 @@ done
     --advisor off \
     --exclude-tools agent \
     --chat-recording false \
-    --model qwen3.8-max \
+    --model "$PPM_MODEL" \
     --output-format json \
-    < "$SANDBOX/prompt.txt" \
+    < "$PPM_PROMPT" \
     > "$RAW_LOG"
 )
 ```
@@ -55,6 +56,8 @@ done
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir  = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox = Join-Path $RunDir "sandbox"
@@ -75,14 +78,14 @@ try {
   [Console]::OutputEncoding = $utf8NoBom
   Push-Location -LiteralPath $Sandbox -ErrorAction Stop
   $pushed = $true
-  Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $Sandbox "prompt.txt") |
+  Get-Content -Raw -Encoding utf8 -LiteralPath $PpmPrompt |
     qwen `
       --safe-mode `
       --approval-mode yolo `
       --advisor off `
       --exclude-tools agent `
       --chat-recording false `
-      --model qwen3.8-max `
+      --model $PpmModel `
       --output-format json `
     | Out-File -LiteralPath $RawLog -Encoding utf8
 } finally {

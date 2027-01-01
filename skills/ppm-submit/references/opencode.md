@@ -36,6 +36,7 @@ OpenCode 会分别读取 `XDG_CONFIG_HOME/opencode`（全局 `opencode.json` / `
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -102,7 +103,7 @@ cleanup_creds_on_err() {
 }
 trap cleanup_creds_on_err ERR INT TERM
 
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
+PROMPT_TEXT="$(cat "$PPM_PROMPT")"
 
 # 此处记录 UTC 时间与单调时钟，随后启动单次隔离会话
 (
@@ -127,7 +128,7 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
       --auto \
       --title ppm-v1 \
       --format json \
-      -m opencode-go/deepseek-v4.1-flash#high \
+      -m "$PPM_MODEL" \
       "$PROMPT_TEXT" \
       < /dev/null \
       > "$RAW_LOG"
@@ -142,6 +143,8 @@ trap - ERR INT TERM
 > **Windows 传参与并行提示**：通过 npm 全局安装的 `opencode.CMD` 批处理包装器在接收多行 UTF-8 提示词时可能经由 `cmd.exe` 截断或损坏换行，因此下方脚本禁止回退到 `.cmd`/`.bat`，要求直接调用原生 `opencode.exe`。同时务必将 `APPDATA` 指向空目录以隔离 `%APPDATA%\opencode\skills`。**多任务并行时**，每个任务必须在独立的 PowerShell / Python 子进程中执行（通过 `ProcessStartInfo.Environment` 或 `subprocess.Popen(env=...)` 传入隔离环境），切勿在同一 PowerShell 进程的并行 runspace 中共享修改进程环境变量。
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir   = (Resolve-Path -LiteralPath $RunDir).Path
 $Sandbox  = Join-Path $RunDir "sandbox"
@@ -172,7 +175,7 @@ if ($OpencodeExe -match '\.(cmd|bat)$') {
   throw "解析到批处理包装器 $OpencodeExe，无法安全传递多行 UTF-8 prompt.txt；请将 `$OpencodeExe 指向原生 opencode.exe"
 }
 
-$PromptText        = Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8
+$PromptText        = Get-Content -LiteralPath $PpmPrompt -Raw -Encoding utf8
 $ExportedCreds     = $null
 $runSucceeded      = $false
 $pushed            = $false
@@ -220,7 +223,7 @@ try {
     --auto `
     --title ppm-v1 `
     --format json `
-    -m opencode-go/deepseek-v4.1-flash#high `
+    -m $PpmModel `
     $PromptText `
     | Out-File -LiteralPath $RawLog -Encoding utf8
   if ($LASTEXITCODE -eq 0) { $runSucceeded = $true }
@@ -304,13 +307,13 @@ OpenCode 内部在生成 `part.tokens` 时已经跨 Provider 做了统一拆分�
 Linux / macOS（bash）：
 
 ```bash
-python3 skills/ppm-submit/scripts/parse_usage.py --harness opencode --model deepseek-v4.1-flash "$RAW_LOG"
+python3 skills/ppm-submit/scripts/parse_usage.py --harness opencode --model "${PPM_MODEL%%#*}" "$RAW_LOG"
 ```
 
 Windows（PowerShell）：
 
 ```powershell
-python skills/ppm-submit/scripts/parse_usage.py --harness opencode --model deepseek-v4.1-flash $RawLog
+python skills/ppm-submit/scripts/parse_usage.py --harness opencode --model ($PpmModel.Split("#")[0]) $RawLog
 ```
 
 ## 注意事项与常见坑

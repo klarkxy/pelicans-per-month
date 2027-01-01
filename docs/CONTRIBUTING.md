@@ -1,6 +1,6 @@
 # 手动投稿
 
-想让 Agent 代办，直接复制[首页的请求](../README.md)。手动操作时，前四步用于本地试跑。之后可选[匿名邮件](ANONYMOUS.md)或第 5 步公开投稿。
+想让 Agent 代办，直接复制[首页的请求](../README.md#画一只鹈鹕)。手动操作时，前四步用于本地试跑。之后可选[匿名邮件](ANONYMOUS.md)或第 5 步公开投稿。
 
 ## 1. 计时前准备环境
 
@@ -69,7 +69,7 @@ cp "$work/pelican.html" "$sample/"
 | --- | --- |
 | `spec` / `version` | 协议固定填 `v1`，版本填实际客户端版本 |
 | `model` | 按[模型标识](SPEC.md#模型标识)取 `/` 或 `\` 分隔的最后一个非空段，转小写并保留标签。型号未知填 `unknown`，隐藏型号填 `anonymous` |
-| `harness` / `effort` | 客户端 ID 和实际思考档，无思考档填 `default` |
+| `harness` / `effort` | [实际客户端 ID](SPEC.md#客户端与套餐) 和实际思考档，无思考档填 `default` |
 | `setup` | 按第 1 步填 `clean` 或 `custom` |
 | `duration_ms` / `usage` | 总耗时毫秒和四项 Token。未知用 JSON `null`，确认为零才填 `0` |
 

@@ -35,6 +35,9 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
+ppm_effort_args=()
+if [ -n "${PPM_EFFORT:-}" ]; then ppm_effort_args=("--effort=$PPM_EFFORT"); fi
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -51,7 +54,7 @@ cat > "$CLEAN_HOME/settings.json" <<'EOF'
 }
 EOF
 
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
+PROMPT_TEXT="$(cat "$PPM_PROMPT")"
 
 (
   cd "$SANDBOX" || exit 1
@@ -61,8 +64,8 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
   copilot \
     -C "$SANDBOX" \
     -p "$PROMPT_TEXT" \
-    --model=claude-opus-5.5 \
-    --effort=high \
+    --model="$PPM_MODEL" \
+    "${ppm_effort_args[@]}" \
     --allow-all-tools \
     --no-ask-user \
     --no-auto-update \
@@ -79,6 +82,10 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+$PpmEffortArgs = @()
+if ($PpmEffort) { $PpmEffortArgs = @("--effort=$PpmEffort") }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir    = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox   = Join-Path $RunDir "sandbox"
@@ -97,7 +104,7 @@ foreach ($f in @("prompt.txt", "TASK.md", "svg_v1.py", "render_probe.py", "accep
 }
 '@ | Out-File -LiteralPath (Join-Path $CleanHome "settings.json") -Encoding utf8
 
-$PromptText = Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $Sandbox "prompt.txt")
+$PromptText = Get-Content -Raw -Encoding utf8 -LiteralPath $PpmPrompt
 $Overrides = @{
   COPILOT_HOME        = $CleanHome
   COPILOT_AUTO_UPDATE = "false"
@@ -118,8 +125,8 @@ try {
   copilot `
     -C $Sandbox `
     -p $PromptText `
-    --model=claude-opus-5.5 `
-    --effort=high `
+    "--model=$PpmModel" `
+    @PpmEffortArgs `
     --allow-all-tools `
     --no-ask-user `
     --no-auto-update `

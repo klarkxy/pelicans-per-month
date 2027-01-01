@@ -398,6 +398,12 @@ class CLIRuntimeAndErrorTests(unittest.TestCase):
             for src in sandbox_sources:
                 self.assertTrue(src.is_file(), f'Missing sandbox source file: {src}')
                 shutil.copy2(src, sandbox / src.name)
+            # TASK.md travels without the repository's docs/ and scripts/ layout.
+            task = (sandbox / 'TASK.md').read_text(encoding='utf8')
+            for link in re.findall(r'\]\(([^)]+)\)', task):
+                path = link.partition('#')[0]
+                if path and '://' not in path:
+                    self.assertTrue((sandbox / path).is_file(), f'Broken sandbox link: {link}')
             (sandbox / 'pelican.html').write_bytes(raw)
 
             env = {k: v for k, v in os.environ.items() if k != 'PYTHONPATH'}

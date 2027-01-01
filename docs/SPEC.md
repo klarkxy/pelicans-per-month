@@ -19,6 +19,19 @@
 - `unknown` 和 `anonymous` 的达标作品在图鉴中逐份展示，可作为封面示例，均不计入模型数量、套餐榜单或估算。其他型号按记录的标识精确匹配套餐，未匹配到的作品仍可进入图鉴。
 - 投稿文件、PR 和邮件说明只使用公开标识，省去私有路由、端点、账号配置和本机路径。仍须全程使用同一模型。
 
+## 客户端与套餐
+
+任何 CLI 都可投稿。配方说明怎样运行，解析器负责读取用量，正式榜按 [CLIENT_PLANS](../scripts/ppm.py) 匹配实际客户端。三者的覆盖范围不同。
+
+| 客户端 | `harness` |
+| --- | --- |
+| 已有套餐映射 | `agy-cli`、`gemini-cli`、`codex-cli`、`claude-code`、`claude-app`、`devin-cli`、`factory-droid`、`kimi-code`、`mcode`、`opencode`、`cursor-cli`、`grok-build` |
+| 有配方，暂无套餐映射 | `qwen-code`、`amp-cli`、`copilot-cli`、`goose-cli`、`aider` |
+
+Cursor 用 `cursor-cli`，原生 Grok Build 用 `grok-build`。两者分别匹配 Cursor 和 SuperGrok 套餐。以实际使用的客户端和服务渠道为准，不能根据模型名或命令别名互换。
+
+有映射还需匹配具体模型和计价依据。无映射的达标作品照常进入图鉴，计量等条件满足时可在「自由比较」手动开启跨客户端估算，详见[套餐换算](#哪些套餐可以换算)。
+
 ## 作画环境与计时
 
 | 环境 | 判定 |
