@@ -34,6 +34,7 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -45,7 +46,7 @@ mkdir -p "$KIMI_HOME" "$EMPTY_SKILLS" "$RUN_DIR/logs" || exit 1
 for f in prompt.txt TASK.md svg_v1.py render_probe.py acceptance.py ppm.py; do
   [ -f "$SANDBOX/$f" ] || { echo "缺少 $SANDBOX/$f" >&2; exit 1; }
 done
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt"; printf x)" || exit 1
+PROMPT_TEXT="$(cat "$PPM_PROMPT"; printf x)" || exit 1
 PROMPT_TEXT="${PROMPT_TEXT%x}"
 
 # 若使用 OAuth 订阅，先一次性登录该纯净目录：
@@ -54,14 +55,15 @@ PROMPT_TEXT="${PROMPT_TEXT%x}"
 (
   cd "$SANDBOX" || exit 1
   unset OLDPWD
+  unset KIMI_MODEL_THINKING_EFFORT
+  if [ -n "${PPM_EFFORT:-}" ]; then export KIMI_MODEL_THINKING_EFFORT="$PPM_EFFORT"; fi
   KIMI_CODE_HOME="$KIMI_HOME" \
   KIMI_CODE_BUILTIN_PRODUCT_SKILLS=0 \
   KIMI_DISABLE_TELEMETRY=1 \
   KIMI_CODE_NO_AUTO_UPDATE=1 \
   KIMI_CODE_TRUST_WORKSPACE=1 \
-  KIMI_MODEL_THINKING_EFFORT=high \
   kimi -p "$PROMPT_TEXT" \
-    --model kimi-code/k3.1-pro \
+    --model "$PPM_MODEL" \
     --skills-dir "$EMPTY_SKILLS" \
     --output-format stream-json \
     > "$STDOUT_LOG"
@@ -100,6 +102,8 @@ echo "Wire log: $WIRE_LOG"
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir      = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox     = Join-Path $RunDir "sandbox"
@@ -113,7 +117,7 @@ foreach ($f in @("prompt.txt", "TASK.md", "svg_v1.py", "render_probe.py", "accep
   $p = Join-Path $Sandbox $f
   if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { throw "缺少 $p" }
 }
-$PromptText = Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8
+$PromptText = Get-Content -LiteralPath $PpmPrompt -Raw -Encoding utf8
 
 $Overrides = @{
   KIMI_CODE_HOME                   = $KimiHome
@@ -121,7 +125,7 @@ $Overrides = @{
   KIMI_DISABLE_TELEMETRY           = "1"
   KIMI_CODE_NO_AUTO_UPDATE         = "1"
   KIMI_CODE_TRUST_WORKSPACE        = "1"
-  KIMI_MODEL_THINKING_EFFORT       = "high"
+  KIMI_MODEL_THINKING_EFFORT       = $PpmEffort
 }
 $PrevEnv = @{}
 foreach ($k in $Overrides.Keys) {
@@ -139,7 +143,7 @@ try {
   Push-Location -LiteralPath $Sandbox -ErrorAction Stop
   $pushed = $true
   kimi -p $PromptText `
-    --model kimi-code/k3.1-pro `
+    --model $PpmModel `
     --skills-dir $EmptySkills `
     --output-format stream-json `
     | Out-File -LiteralPath $StdoutLog -Encoding utf8

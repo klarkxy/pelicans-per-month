@@ -39,6 +39,7 @@
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -62,7 +63,7 @@ cat > "$CLEAN_CFG" <<'EOF'
 }
 EOF
 
-PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
+PROMPT_TEXT="$(cat "$PPM_PROMPT")"
 (
   cd "$SANDBOX" || exit 1
   unset OLDPWD
@@ -72,7 +73,7 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
     --sandbox \
     --settings "$CLEAN_CFG" \
     --dangerously-skip-permissions \
-    --model gemini-4-neon-high \
+    --model "$PPM_MODEL" \
     --output-format stream-json \
     > "$RAW_LOG"
 )
@@ -81,6 +82,8 @@ PROMPT_TEXT="$(cat "$SANDBOX/prompt.txt")"
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir   = (Resolve-Path -LiteralPath $RunDir).Path
 $Sandbox  = Join-Path $RunDir "sandbox"
@@ -107,7 +110,7 @@ foreach ($f in @("prompt.txt", "TASK.md", "svg_v1.py", "render_probe.py", "accep
 }
 '@ | Set-Content -LiteralPath $CleanCfg -Encoding utf8
 
-$PromptText        = Get-Content -LiteralPath (Join-Path $Sandbox "prompt.txt") -Raw -Encoding utf8
+$PromptText        = Get-Content -LiteralPath $PpmPrompt -Raw -Encoding utf8
 $pushed            = $false
 $prevConsoleOutEnc = [Console]::OutputEncoding
 try {
@@ -120,7 +123,7 @@ try {
     --sandbox `
     --settings $CleanCfg `
     --dangerously-skip-permissions `
-    --model gemini-4-neon-high `
+    --model $PpmModel `
     --output-format stream-json `
     | Out-File -LiteralPath $RawLog -Encoding utf8
 } finally {
@@ -137,7 +140,7 @@ try {
   - `gemini-helium-{low,medium,high,xhigh}` → `metadata.json` 填 `"model": "gemini-helium"` 与对应 `"effort"`
   - `gemini-4-hydrogen-{low,medium,high,xhigh}` → `metadata.json` 填 `"model": "gemini-4-hydrogen"` 与对应 `"effort"`
   - **切勿选择多模型协作的 `Orchestrator`**（如 `gemini-pro-orchestrator-neon`、`gemini-pro-orchestrator`），因为 `docs/SPEC.md` 要求单次挑战固定单一实际模型。
-- **思考档**：选用上述带档位后缀的 `--model` slug 时即固定对应思考档；CLI 亦提供 `--effort <level>`（`none`、`low`、`medium`、`high`、`xhigh`、`max`，不同模型支持子集不同），请将实际生效档位写入 `metadata.json` 的 `effort`。
+- **思考档**：示例使用含思考档的 slug。若客户端要求独立传参，按所选档位补上 `--effort`，不要重复指定。选用上述带档位后缀的 `--model` slug 时即固定对应思考档；CLI 亦提供 `--effort <level>`（`none`、`low`、`medium`、`high`、`xhigh`、`max`，不同模型支持子集不同），请将实际生效档位写入 `metadata.json` 的 `effort`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射
 
@@ -188,7 +191,7 @@ Linux / macOS（bash）：
 python3 skills/ppm-submit/scripts/parse_usage.py --harness agy-cli "$RAW_LOG"
 
 # json 模式（顶层无模型名时务必追加 --model）
-python3 skills/ppm-submit/scripts/parse_usage.py --harness agy-cli --model gemini-4-neon-high "$RUN_DIR/logs/agy-raw.json"
+python3 skills/ppm-submit/scripts/parse_usage.py --harness agy-cli --model "$PPM_MODEL" "$RUN_DIR/logs/agy-raw.json"
 ```
 
 Windows（PowerShell）：
@@ -198,7 +201,7 @@ Windows（PowerShell）：
 python skills/ppm-submit/scripts/parse_usage.py --harness agy-cli $RawLog
 
 # json 模式（顶层无模型名时务必追加 --model）
-python skills/ppm-submit/scripts/parse_usage.py --harness agy-cli --model gemini-4-neon-high (Join-Path $LogsDir "agy-raw.json")
+python skills/ppm-submit/scripts/parse_usage.py --harness agy-cli --model $PpmModel (Join-Path $LogsDir "agy-raw.json")
 ```
 
 ## 注意事项与常见坑

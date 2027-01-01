@@ -39,6 +39,7 @@ extensions:
 ### Linux / macOS（bash）
 
 ```bash
+: "${PPM_MODEL:?请按操作手册设置}" "${PPM_PROMPT:?请按操作手册设置}" "${PPM_PROVIDER:?请按操作手册设置}"
 : "${RUN_DIR:?请先按 SKILL.md 第 1 步创建 RUN_DIR 并复制六个题目文件到 \$RUN_DIR/sandbox}"
 RUN_DIR="$(cd "$RUN_DIR" && pwd -P)" || exit 1
 SANDBOX="$RUN_DIR/sandbox"
@@ -72,11 +73,11 @@ EOF
   CONTEXT_FILE_NAMES='[]' \
   goose run \
     --no-session \
-    --provider anthropic \
-    --model claude-opus-5.5 \
+    --provider "$PPM_PROVIDER" \
+    --model "$PPM_MODEL" \
     --with-builtin developer \
     --output-format json \
-    -i "$SANDBOX/prompt.txt" \
+    -i "$PPM_PROMPT" \
     > "$RAW_LOG"
 )
 ```
@@ -84,6 +85,9 @@ EOF
 ### Windows（PowerShell）
 
 ```powershell
+if (-not $PpmModel) { throw '请按操作手册设置 $PpmModel' }
+if (-not $PpmPrompt) { throw '请按操作手册设置 $PpmPrompt' }
+if (-not $PpmProvider) { throw '请按操作手册设置 $PpmProvider' }
 if (-not $RunDir) { throw "请先按 SKILL.md 第 1 步创建 `$RunDir 并复制六个题目文件到 `$RunDir\sandbox" }
 $RunDir    = (Resolve-Path -LiteralPath $RunDir -ErrorAction Stop).Path
 $Sandbox   = Join-Path $RunDir "sandbox"
@@ -131,11 +135,11 @@ try {
   $pushed = $true
   goose run `
     --no-session `
-    --provider anthropic `
-    --model claude-opus-5.5 `
+    --provider $PpmProvider `
+    --model $PpmModel `
     --with-builtin developer `
     --output-format json `
-    -i (Join-Path $Sandbox "prompt.txt") `
+    -i $PpmPrompt `
     | Out-File -LiteralPath $RawLog -Encoding utf8
 } finally {
   if ($pushed) { Pop-Location }
@@ -214,13 +218,13 @@ Goose 源码（`crates/goose-cli/src/session/mod.rs`）中两种结构化格式�
 Linux / macOS（bash）：
 
 ```bash
-python3 skills/ppm-submit/scripts/parse_usage.py --harness goose-cli --model claude-opus-5.5 "$RAW_LOG"
+python3 skills/ppm-submit/scripts/parse_usage.py --harness goose-cli --model "$PPM_MODEL" "$RAW_LOG"
 ```
 
 Windows（PowerShell）：
 
 ```powershell
-python skills/ppm-submit/scripts/parse_usage.py --harness goose-cli --model claude-opus-5.5 $RawLog
+python skills/ppm-submit/scripts/parse_usage.py --harness goose-cli --model $PpmModel $RawLog
 ```
 
 ## 官方文档与注意事项
