@@ -804,6 +804,14 @@ test('coverage keeps unpriced works available and never counts cross-client esti
   assert.equal(items.find((m) => m.model === 'x').reason, '仅有跨客户端估算')
 })
 
+test('model coverage excludes placeholders and preserves distinct colon tags', () => {
+  const galleryWorks = ['unknown', 'anonymous', 'local:7b', 'local:8b'].map(
+    (model) => ({ model }),
+  )
+  const items = coverage({ galleryWorks, ranked: [] })
+  assert.deepEqual(items.map((m) => m.model), ['local:7b', 'local:8b'])
+})
+
 test('invalid saved filters cannot supply metrics, scores, or unsupported choices', () => {
   const bad = {
     metric: 'speed_ratio',

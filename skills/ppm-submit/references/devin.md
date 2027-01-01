@@ -159,7 +159,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`--model <model-uid>`，运行 `devin models` 查看账号可用的模型 UID 或 family name。写入 `metadata.json` 的 `model` 时请对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列。
+- **模型**：`--model <model-uid>`，运行 `devin models` 查看账号可用的模型 UID 或 family name。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：Devin CLI 没有单独的 `--effort` 命令行参数，推理强度通常由所选 model UID 或模型默认配置决定；无显式分档时 `effort` 填 `default`，若所选 UID 对应明确档位（如 high）则按实际档位填写。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

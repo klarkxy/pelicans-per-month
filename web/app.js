@@ -213,7 +213,7 @@ function start(data) {
       <div id="filters" class="row">
         <select name="role" aria-label="图鉴模型定位">${opts(
           roleOptions(
-            models.map((m) => m.model),
+            galleryWorks.map((w) => w.model),
             '全部定位',
           ),
           'all',

@@ -87,7 +87,7 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
    - **严禁向干活的底层 CLI 透露 `repo_dir` 路径或既有 `submissions/` 内容！** 启动底层 CLI 前务必离开 `repo_dir` 并在 Bash 中执行 `unset OLDPWD`（PowerShell 中切离 `repo_dir` 后再拉起），防止 `repo_dir` 路径通过 `OLDPWD` 或 `PWD` 环境变量泄露给工作进程。
 4. **确认运行参数**：
    - 确认目标底层 CLI 及其版本（通过配方中的版本命令获取，写入 `metadata.json` 的 `version`）。
-   - 确认目标模型（`model` 尽量对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `data/adopted.csv` 中 `served_model` 列，如 `claude-opus-5.5`、`gemini-4-neon`、`gpt-5.6-luna`、`deepseek-v4-pro`；上游未收录时使用服务实际返回的小写规范 ID）。
+   - 固定一个作画模型。本地、私有、未知或匿名模型均可投稿，无需查询价格表。完整路由仅供本地调用，投稿文件、PR、邮件和报告只用脱敏后的模型标识。
    - 确认思考强度 `effort`（无推理档或使用默认档时填 `default`）。
 
 ### 第 2 步：选择 CLI 纯净配方
@@ -129,7 +129,7 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
      ```sh
      python3 <repo_dir>/skills/ppm-submit/scripts/parse_usage.py --harness <id> <raw_log>
      ```
-     - 当原始日志本身不包含模型名时（例如 `agy-cli`、`goose-cli`、部分 `codex-cli` 输出），请务必追加 `--model <模型ID>`（如 `--model gemini-4-neon`、`--model gpt-5.4`），以便脚本按对应提供方准确判定 `cache_write` 与折叠输入拆分口径。
+     - 日志缺少模型名时，若已知实际型号，可在本地追加 `--model <模型ID>` 辅助解析。型号未知就省略此参数，无法核实的用量填 `null`。脚本输出的 `model` 已取末段并转小写，隐藏型号时改填 `anonymous`。`notes` 仅供本地核验，公开说明须去掉私有信息。
      - 可用 `--list` 查看脚本支持的全部 `--harness` 名称与别名；也支持传入 `-` 从标准输入读取日志。
      - 脚本输出标准 JSON：
        ```json
@@ -142,13 +142,14 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
        ```
    - **不在 `parse_usage.py --list` 中的 CLI（如 `cursor-cli`、`aider` 或未预置的新 CLI）**：跳过 `parse_usage.py`，直接按对应 `references/<cli>.md` 与 [docs/SPEC.md](../../docs/SPEC.md) 手工核算原始日志；凡无法核实的精确整数项或无法拆分的缓存项，一律填 `null`（9/9 达标作品仍可进入默认图鉴，切勿猜填 `0` 或把舍入文本当整数）。
 3. **核对四栏与 `notes`**：
+   - 缺失且无法核实的用量逐项填 `null`。配方中的计费示例只适用于已确认采用该规则的服务，不能凭模型名、客户端或本地部署推断缓存免费。
    - `input`、`cache_read`、`cache_write`（仅独立计费 5 分钟缓存写）、`output`（含推理/思考 Token）四栏严格互斥。
    - **绝不把未知或缺失字段填成 `0`**；除明确证实无 1h 写（例如显式 `ephemeral_1h_input_tokens == 0` 细分，或无头 `goose run` 固定 5m TTL）外，凡日志中未证明为纯 5 分钟 TTL 的正缓存写，`parse_usage.py` 均按 `docs/SPEC.md` 保守原则将 `cache_write` 默认置为 `null` 并在 `notes` 中保留原始写量，避免 1h 缓存写混入 5m 统计（9/9 达标作品照常进入默认图鉴）。
 4. **编写 `metadata.json`**：
    ```json
    {
      "spec": "v1",
-     "model": "<aligned_served_model>",
+     "model": "example:7b",
      "harness": "<harness_id>",
      "version": "<cli_version>",
      "setup": "clean",
@@ -159,7 +160,7 @@ Windows 环境可将下文命令中的 `python3` 替换为 `python`。
    ```
    - `spec` 固定 `"v1"`。
    - `setup` 仅在遵守红线且严格满足「独立空沙箱 + 官方纯净隔离（无个人全局规则/自定义技能/第三方 MCP/插件）」时填 `"clean"`；遵守红线但未彻底隔离个人定制环境或使用 GUI 运行时，如实填 `"custom"`。
-   - `model` 优先对齐上游 `Fei-Craft/real-api-pricing` `data/adopted.csv` 的 `served_model`；`model`、`harness`、`version`、`effort` 均须符合小写标识规范 `[a-z0-9][a-z0-9.+_-]{0,95}`。
+   - 按[模型标识](../../docs/SPEC.md#模型标识)将实际 ID 按 `/` 或 `\` 分段，取最后一个非空段转小写，保留标签。`model` 须完整匹配 `[a-z0-9][a-z0-9.+_:-]{0,95}`。无法取得有效标识填 `unknown`，隐藏型号填 `anonymous`。`harness`、`version`、`effort` 仍用 `[a-z0-9][a-z0-9.+_-]{0,95}`。
 
 ### 第 5 步：使用原版验收器本地复测
 

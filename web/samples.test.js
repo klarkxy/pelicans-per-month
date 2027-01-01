@@ -182,6 +182,16 @@ test('groupGalleryWorks collapses (model, harness, effort) and selects median re
   assert.equal(groupAuthorsLabel([w1, w2]), '2 位作者')
 })
 
+test('placeholder models stay independent while identical tagged models group', () => {
+  const works = ['unknown', 'anonymous', 'unknown', 'anonymous', 'local:7b', 'local:7b', 'local:8b']
+    .map((model, i) => makeSample(`work${i}`, null, 1000, { model, author: '匿名' }))
+  const groups = groupGalleryWorks(works)
+  assert.deepEqual(groups.map((g) => g.count), [1, 1, 1, 1, 2, 1])
+  assert.deepEqual(groups.slice(0, 4).map((g) => g.representative), works.slice(0, 4))
+  assert.equal(groups[4].model, 'local:7b')
+  assert.equal(groups[5].model, 'local:8b')
+})
+
 test('formatSampleTime and samplePillTitle format concise metadata', () => {
   assert.equal(formatSampleTime('alice_20261227T123313Z'), '2026-12-27 12:33 UTC')
   assert.equal(formatSampleTime('no-ts'), '')

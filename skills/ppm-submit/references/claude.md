@@ -100,7 +100,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`--model <model>`，支持完整模型名或别名（如 `opus`、`sonnet`）。建议直接传完整模型 ID，并在填写 `metadata.json` 的 `model` 时对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列（小写规范 ID）。
+- **模型**：`--model <model>`，支持完整模型名或别名（如 `opus`、`sonnet`）。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`--effort <level>`，支持 `low`、`medium`、`high`、`xhigh`、`max`（具体可用档位以所选模型为准）。将其对应值如实写入 `metadata.json` 的 `effort`；模型不支持思考档时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

@@ -374,9 +374,12 @@ def _result(
     for n in notes:
         if n not in dedup_notes:
             dedup_notes.append(n)
+    # Keep the full route for accounting above, publish only the model tag.
+    parts = (model or '').replace('\\', '/').split('/')
+    tag = next((part.strip().lower() for part in reversed(parts) if part.strip()), 'unknown')
     return {
         "harness": harness,
-        "model": model,
+        "model": tag if re.fullmatch(r'[a-z0-9][a-z0-9.+_:-]{0,95}', tag) else 'unknown',
         "usage": {
             "input": inp,
             "cache_read": cache_read,

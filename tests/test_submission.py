@@ -197,6 +197,13 @@ class SubmissionTests(unittest.TestCase):
         self.assertIn('- Spec: v1', body)
         self.assertIn('- Setup: clean', body)
 
+    def test_local_model_submission(self):
+        self.add_bird(meta=dict(self.m, model='private/Org/Qwen3:32B'))
+        head = self.commit()
+        self.folder.rename('outside')
+        pr = dict(self.pr, title='Pelican: qwen3:32b / cli / high')
+        self.assertIn('passed', self.validate_mocked(pr, self.base, head))
+
     def test_custom_setup_summary(self):
         template = Path('.github/pull_request_template.md')
         template.parent.mkdir()

@@ -22,7 +22,7 @@
 
 ## 参与投稿（推荐交给本地 Agent）
 
-不建议手工折腾隔离环境和原始日志解析——最省心、最标准的方式是直接交给本地 Agent 自动跑：
+欢迎本地模型、私有模型和未收录的模型投稿，无需查价。型号未知填 `unknown`，希望隐藏型号填 `anonymous`。详见[模型标识](docs/SPEC.md#模型标识)。
 
 1. 打开 **[SUBMISSION_PROMPT.md](SUBMISSION_PROMPT.md)**，**先在第一行选好发布模式**（默认为**「公开投稿」**；如需不公开账号或只在本机运行，务必先改为**「匿名邮件打包」**或**「仅本地试跑」**），并填上客户端 CLI、模型与思考强度，再把整段提示词发给本地 Agent。
 2. Agent 会按内置的 [客户端操作手册](skills/ppm-submit/SKILL.md)（覆盖 Claude Code、Codex、Gemini CLI、Antigravity、OpenCode、Kimi Code、MiniMax Code、Qwen Code 等常见 CLI）自动准备独立沙箱、按配方做好隔离（无法彻底隔离时如实标 `custom`）、计时、跑 9 项真浏览器验收，并按 [SPEC.md](docs/SPEC.md) 归一化四栏 Token 用量。

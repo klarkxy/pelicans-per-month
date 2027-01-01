@@ -232,7 +232,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`-m <model>`（或 `--model <model>`）。`metadata.json` 的 `model` 务必对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列（如 `gpt-5.4` 等小写规范 ID）。
+- **模型**：`-m <model>`（或 `--model <model>`）。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`-c 'model_reasoning_effort="<level>"'`（常用值：`low`、`medium`、`high`、`xhigh`、`max`，以所选模型实际支持档位为准），并将对应档位写入 `metadata.json` 的 `effort`；模型无思考档时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射

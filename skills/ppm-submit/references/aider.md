@@ -135,7 +135,7 @@ try {
 
 ## 模型与思考档参数
 
-- **模型**：`--model <MODEL>`（例如 `openai/gpt-5.6-luna`、`anthropic/claude-opus-5.5`、`deepseek/deepseek-v4-pro`），并务必同时传 `--weak-model <同一 MODEL>`。**切勿启用 `--architect` 搭配不同的 `--editor-model`**，确保单次挑战只消耗单一模型。填写 `metadata.json` 的 `model` 时去掉提供方前缀并对齐上游 [Fei-Craft/real-api-pricing](https://github.com/Fei-Craft/real-api-pricing/blob/main/data/adopted.csv) 的 `served_model` 列。
+- **模型**：`--model <MODEL>`（例如 `openai/gpt-5.6-luna`、`anthropic/claude-opus-5.5`、`deepseek/deepseek-v4-pro`），并务必同时传 `--weak-model <同一 MODEL>`。**切勿启用 `--architect` 搭配不同的 `--editor-model`**，确保单次挑战只消耗单一模型。按[模型标识](../../../docs/SPEC.md#模型标识)填写 `model`。
 - **思考档**：`--reasoning-effort <LEVEL>`（如 `low`、`medium`、`high`）或 `--thinking-tokens <N>`（思考预算，传 `0` 关闭）。如实写入 `metadata.json` 的 `effort`，模型不支持或未指定时填 `default`。
 
 ## 原始 Usage 输出结构与 docs/SPEC.md 四栏映射
