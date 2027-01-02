@@ -61,7 +61,7 @@ export function showRoles({ models, showModel, look }, role) {
         .join('')}
     </table>
     <details class="role-sources"><summary>分组依据</summary>
-      <p>按各家旗舰系列归类（每家保留一条主力系列，包含同系列各代；其余归入其他），排行榜分「主力榜」与「全榜」。</p>
+      <p>按各家主力旗舰系列归类（包含同系列各代，Google 含 Neon 与 Carbon；其余归入其他），排行榜分「主力榜」与「全榜」。</p>
       <div class="row">${references.map(([title, url]) => `<a href="${url}" target="_blank" rel="noopener noreferrer">${title} ↗</a>`).join('')}</div>
     </details>
     <button class="btn" id="watchPair" ${models.length < 2 ? 'hidden' : ''}>${icon('git-compare-arrows')} 作品对照</button>
