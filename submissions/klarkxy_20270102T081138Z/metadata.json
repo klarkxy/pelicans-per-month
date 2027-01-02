@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "claude-sonnet-5-5",
+  "harness": "agy-cli",
+  "version": "1.6.7",
+  "setup": "clean",
+  "effort": "medium",
+  "duration_ms": 206169,
+  "usage": {
+    "input": null,
+    "cache_read": 333650,
+    "cache_write": null,
+    "output": 16293
+  }
+}
