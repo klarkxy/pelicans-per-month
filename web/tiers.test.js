@@ -16,6 +16,7 @@ import {
 const LIVE_FLAGSHIP = [
   'claude-opus-5.5',
   'claude-opus-5.6',
+  'gemini-4-carbon',
   'gemini-4-neon',
   'glm-5.3',
   'gpt-6.3-astra',
@@ -30,7 +31,6 @@ const LIVE_OTHER = [
   'claude-sonnet-5.5',
   'claude-sonnet-5.6',
   'deepseek-v4.1-flash',
-  'gemini-4-carbon',
   'gemini-4-helium',
   'gemini-4-hydrogen',
   'glm-5.3-flash',
@@ -56,7 +56,7 @@ test('all 25 live models classify cleanly into flagship (主力) or other (其�
   }
 })
 
-test('one flagship series per vendor: explicit entries and regex fallback classify reliably', () => {
+test('flagship series per vendor: explicit entries and regex fallback classify reliably', () => {
   for (const id of [
     'claude-opus-5',
     'claude-opus-4.8',
@@ -80,7 +80,7 @@ test('one flagship series per vendor: explicit entries and regex fallback classi
     assert.equal(modelRole(id), 'other', `${id} explicit other`)
   }
 
-  // Fallback patterns: one flagship series per vendor
+  // Fallback patterns: flagship series per vendor (Google includes Neon and Carbon)
   for (const id of [
     'claude-opus-6',
     'claude-opus-6.0',
@@ -88,6 +88,8 @@ test('one flagship series per vendor: explicit entries and regex fallback classi
     'gpt-7.1-astra-preview',
     'gemini-5-neon',
     'gemini-4.5-neon-preview',
+    'gemini-5-carbon',
+    'gemini-4.5-carbon-preview',
     'grok-5',
     'grok-5.1',
     'glm-5.5',
@@ -117,7 +119,7 @@ test('one flagship series per vendor: explicit entries and regex fallback classi
     'gpt-7-sol',
     'gpt-7-luna',
     'gpt-7-astra-mini',
-    'gemini-5-carbon',
+    'gemini-5-carbon-flash',
     'gemini-5-helium',
     'gemini-5-hydrogen',
     'gemini-5-neon-flash',
