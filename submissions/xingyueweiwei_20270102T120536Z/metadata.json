@@ -1,0 +1,15 @@
+{
+  "spec": "v1",
+  "model": "deepseek-v4.1-flash",
+  "harness": "dsh",
+  "version": "0.3.0-rc.3",
+  "setup": "clean",
+  "effort": "default",
+  "duration_ms": 561033,
+  "usage": {
+    "input": 163078,
+    "cache_read": 2325760,
+    "cache_write": 0,
+    "output": 69808
+  }
+}
