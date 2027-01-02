@@ -1,14 +1,16 @@
-// Editorial grouping for the UI: one flagship series per vendor (by series,
-// not single generation), with everything else classified as 'other'.
+// Editorial grouping for the UI: flagship series per vendor (by series,
+// not single generation; Google includes both Neon and Carbon), with
+// everything else classified as 'other'.
 // Never derive a role from price, effort, observed throughput or motion telemetry.
 const roles = new Map([
-  // Flagship series (one primary line per vendor)
+  // Flagship series (primary lines per vendor; Google includes Neon and Carbon)
   ['claude-opus-5.6', 'flagship'],
   ['claude-opus-5.5', 'flagship'],
   ['claude-opus-5', 'flagship'],
   ['claude-opus-4.8', 'flagship'],
   ['gpt-6.3-astra', 'flagship'],
   ['gemini-4-neon', 'flagship'],
+  ['gemini-4-carbon', 'flagship'],
   ['grok-4.7', 'flagship'],
   ['grok-4.6', 'flagship'],
   ['glm-5.3', 'flagship'],
@@ -31,7 +33,6 @@ const roles = new Map([
   ['gpt-6.2-sol', 'other'],
   ['gpt-6-luna', 'other'],
   ['gpt-5.6-luna', 'other'],
-  ['gemini-4-carbon', 'other'],
   ['gemini-4-helium', 'other'],
   ['gemini-4-hydrogen', 'other'],
   ['deepseek-v4.1-flash', 'other'],
@@ -48,12 +49,12 @@ const roles = new Map([
 // Other patterns are evaluated before flagship patterns so hybrids like
 // "claude-opus-mini" or "glm-5.5-flash" stay in other rather than flagship.
 const otherPatterns = [
-  /(?:^|-)(?:flash|mini|lite|air|haiku|sonnet|fable|sol|luna|carbon|helium|hydrogen|nano|fast)(?:$|-)/,
+  /(?:^|-)(?:flash|mini|lite|air|haiku|sonnet|fable|sol|luna|helium|hydrogen|nano|fast)(?:$|-)/,
 ]
 const flagshipPatterns = [
   /^claude-opus(?:$|-)/,
   /^gpt-\d+(?:\.\d+)*-astra(?:$|-)/,
-  /^gemini-\d+(?:\.\d+)*-neon(?:$|-)/,
+  /^gemini-\d+(?:\.\d+)*-(?:neon|carbon)(?:$|-)/,
   /^grok-\d+(?:\.\d+)*$/,
   /^glm-\d+(?:\.\d+)*$/,
   /^kimi-k\d+(?:\.\d+)*-pro(?:$|-)/,
